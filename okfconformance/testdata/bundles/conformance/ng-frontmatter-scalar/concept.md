@@ -1,0 +1,3 @@
+---
+just a plain scalar
+---

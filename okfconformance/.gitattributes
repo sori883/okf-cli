@@ -1,0 +1,4 @@
+# フィクスチャの改行を LF に固定する。core.autocrlf などで CRLF に変わると、
+# 付録 A の写しとの比較や、frontmatter の区切りの検査が環境によって変わってしまうため。
+testdata/** text eol=lf
+testdata/**/*.png binary

@@ -1,0 +1,5 @@
+---
+key: [unclosed
+---
+
+資産は .md ではないので、frontmatter の規則の対象外。
