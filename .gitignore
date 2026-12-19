@@ -1,0 +1,17 @@
+# macOS
+.DS_Store
+
+# エディタ
+.idea/
+.vscode/
+*.swp
+
+# ローカル設定・秘密情報
+.env
+.env.*
+!.env.example
+.claude/settings.local.json
+
+# 作業用
+/.space/
+/tmp/
