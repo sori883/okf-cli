@@ -110,6 +110,22 @@ func hasRootIndex(r *os.Root) (bool, error) {
 // 最初の行がちょうど "---" で、後にちょうど "---" の行があるときだけ ok。
 // yaml は区切りの行を除いた中身、body は閉じの行の後ろ。
 func splitFrontmatter(src []byte) (yaml, body []byte, ok bool) {
+	b, ok := findBlock(src)
+	if !ok {
+		return nil, nil, false
+	}
+
+	return src[b.start:b.end], src[b.bodyStart:], true
+}
+
+// block は src の先頭の frontmatter のブロックの位置。src[start:end] が区切りの行を除いた中身、
+// src[end:bodyStart] が閉じの行。
+type block struct {
+	start, end, bodyStart int
+}
+
+// findBlock は src の先頭の frontmatter のブロック(§4)を探す。
+func findBlock(src []byte) (block, bool) {
 	start := -1
 	off := 0
 
@@ -119,18 +135,27 @@ func splitFrontmatter(src []byte) (yaml, body []byte, ok bool) {
 		switch {
 		case start < 0:
 			if string(content) != "---" {
-				return nil, nil, false
+				return block{}, false
 			}
 
 			start = len(line)
 		case string(content) == "---":
-			return src[start:off], src[off+len(line):], true
+			return block{start: start, end: off, bodyStart: off + len(line)}, true
 		}
 
 		off += len(line)
 	}
 
-	return nil, nil, false
+	return block{}, false
+}
+
+// eol はブロックを持つ src の改行(開きの行の行末。D50)。
+func (b block) eol(src []byte) string {
+	if bytes.HasSuffix(src[:b.start], []byte("\r\n")) {
+		return "\r\n"
+	}
+
+	return "\n"
 }
 
 // opensFrontmatter は src の最初の行がちょうど "---" なら true。閉じの行があるかは問わない。
