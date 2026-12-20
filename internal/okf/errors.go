@@ -1,0 +1,40 @@
+package okf
+
+import "errors"
+
+// ReadError は読めなかったファイルの一覧(決定 D03)。
+type ReadError struct {
+	Files []FileError // Path の昇順
+}
+
+// FileError は読めなかったファイルかディレクトリ 1 つ。
+type FileError struct {
+	Path string // バンドル相対パス
+	Err  error
+}
+
+// Error は読めなかったファイルを並べた文を返す。
+func (e *ReadError) Error() string { panic("not implemented") }
+
+// Unwrap は各ファイルの error を返す。
+func (e *ReadError) Unwrap() []error { panic("not implemented") }
+
+// 番兵の error(設計 2.2)。テストは文ではなく errors.Is で確かめる。
+var (
+	// ErrNotDirectory は、ルートとして渡したパスがディレクトリでないことを表す。
+	ErrNotDirectory = errors.New("not a directory")
+	// ErrInvalidID は、作る概念の ID が規則(決定 D51)に合わないことを表す。
+	ErrInvalidID = errors.New("invalid concept ID")
+	// ErrReservedName は、作る概念の ID の最後の要素が index か log であることを表す。
+	ErrReservedName = errors.New("reserved file name")
+	// ErrConceptExists は、作る概念のファイルがすでにあることを表す。
+	ErrConceptExists = errors.New("concept already exists")
+	// ErrNoConcept は、指定した ID の概念がないことを表す。
+	ErrNoConcept = errors.New("no such concept")
+	// ErrNoFrontmatter は、入力に frontmatter のブロックがないことを表す。
+	ErrNoFrontmatter = errors.New("no frontmatter")
+	// ErrNotEditable は、値のバイトだけを置き換えられない形であることを表す(決定 D48、D53)。
+	ErrNotEditable = errors.New("frontmatter cannot be edited in place")
+	// ErrInvalidValue は、値が規則に合わないことを表す。
+	ErrInvalidValue = errors.New("invalid value")
+)

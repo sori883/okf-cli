@@ -1,0 +1,18 @@
+{
+  "conformant": false,
+  "violations": [
+    {
+      "path": "log.md",
+      "line": 3,
+      "code": "log-date-format",
+      "message": "date heading \"2026/05/22\" is not YYYY-MM-DD"
+    },
+    {
+      "path": "tables/index.md",
+      "line": 1,
+      "code": "reserved-frontmatter",
+      "message": "index.md in a subdirectory has frontmatter"
+    }
+  ],
+  "warnings": []
+}

@@ -81,6 +81,7 @@ func newRootCmd(env Env) *cobra.Command {
 	g.now = timeValue(env.Now)
 
 	root.AddCommand(newVersionCmd(env.Version, &g))
+	root.AddCommand(newCheckCmd())
 
 	return root
 }
