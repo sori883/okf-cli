@@ -1,0 +1,16 @@
+# id: N67
+# section: §4
+# source: claude
+# expect: kill
+# desc: + の付いた usage_count を受け入れない
+--- consumer.go
++++ consumer.go
+@@ -195,7 +195,7 @@
+ }
+ 
+ var (
+-	decInt = regexp.MustCompile(`^[-+]?[0-9]+$`)
++	decInt = regexp.MustCompile(`^-?[0-9]+$`)
+ 	octInt = regexp.MustCompile(`^0o[0-7]+$`)
+ 	hexInt = regexp.MustCompile(`^0x[0-9a-fA-F]+$`)
+ )

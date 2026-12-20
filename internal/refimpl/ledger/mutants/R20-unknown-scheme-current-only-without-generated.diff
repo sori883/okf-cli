@@ -1,0 +1,16 @@
+# id: R20
+# section: §7,5.3
+# source: codex-review3
+# expect: kill
+# desc: unknown-scheme-current-only-without-generated
+--- consumer.go
++++ consumer.go
+@@ -248,7 +248,7 @@
+ 		if hasGen && at.Before(genAt) {
+ 			continue
+ 		}
+-		if strings.HasPrefix(by, "human:") {
++		if hasGen && strings.HasPrefix(by, "robot:") { continue }; if strings.HasPrefix(by, "human:") {
+ 			return okfconformance.HumanReviewed
+ 		}
+ 		tier = okfconformance.MachineConfirmed

@@ -1,0 +1,16 @@
+# id: A43
+# section: §10.2
+# source: claude-review
+# expect: pass
+# desc: executor がなければ attest できないとする(仕様は定めない)
+--- consumer.go
++++ consumer.go
+@@ -173,7 +173,7 @@
+ 		}
+ 	}
+ 	_, hasRuntime := scalar(get(d.fm, "runtime"))
+-	c.Attestable = typ == "Attested Computation" && hasRuntime && !absent(get(d.fm, "attester")) && c.Computation != nil
++	c.Attestable = typ == "Attested Computation" && hasRuntime && !absent(get(d.fm, "attester")) && !absent(get(d.fm, "executor")) && c.Computation != nil
+ 	return c
+ }
+ 

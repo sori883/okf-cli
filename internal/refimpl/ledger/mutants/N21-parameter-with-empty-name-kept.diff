@@ -1,0 +1,17 @@
+# id: N21
+# section: §11.2
+# source: claude
+# expect: kill
+# desc: name が空のパラメータを残す
+--- consumer.go
++++ consumer.go
+@@ -148,7 +148,8 @@
+ 		c.Sources = append(c.Sources, src)
+ 	}
+ 	for _, p := range list(get(d.fm, "parameters")) {
+-		name, ok1 := scalar(get(p, "name"))
++		name, _ := scalar(get(p, "name"))
++		ok1 := get(p, "name") != nil
+ 		typ, ok2 := scalar(get(p, "type"))
+ 		if !ok1 || !ok2 {
+ 			continue

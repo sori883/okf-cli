@@ -1,0 +1,16 @@
+# id: R63
+# section: §4
+# source: codex-review3
+# expect: kill
+# desc: producer-duplicate-inside-complex-key
+--- checker.go
++++ checker.go
+@@ -165,7 +165,7 @@
+ 	if err != nil {
+ 		return err
+ 	}
+-	_, err = f.WriteString("---\ntype: " + quote(typ) + "\n---\n")
++	_, err = f.WriteString("---\ntype: " + quote(typ) + "\nx-map:\n  ? {a: 1, a: 2}\n  : x\n---\n")
+ 	return errors.Join(err, f.Close())
+ }
+ 

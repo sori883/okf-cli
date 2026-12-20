@@ -1,0 +1,17 @@
+# id: N68
+# section: §11.2
+# source: claude
+# expect: kill
+# desc: parameters の 1 つのマッピングを読まない
+--- consumer.go
++++ consumer.go
+@@ -148,6 +148,9 @@
+ 		c.Sources = append(c.Sources, src)
+ 	}
+ 	for _, p := range list(get(d.fm, "parameters")) {
++		if get(d.fm, "parameters").Kind != yaml.SequenceNode {
++			break
++		}
+ 		name, ok1 := scalar(get(p, "name"))
+ 		typ, ok2 := scalar(get(p, "type"))
+ 		if !ok1 || !ok2 {

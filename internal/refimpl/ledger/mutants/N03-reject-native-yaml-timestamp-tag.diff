@@ -1,0 +1,16 @@
+# id: N03
+# section: §5
+# source: claude
+# expect: kill
+# desc: YAML が !!timestamp と解釈した値を受け入れない
+--- bundle.go
++++ bundle.go
+@@ -189,7 +189,7 @@
+ // (YAML のノードの元の文字列を使う)。
+ func parseTimestamp(n *yaml.Node) (time.Time, bool) {
+ 	v, ok := scalar(n)
+-	if !ok {
++	if !ok || n.Tag == "!!timestamp" {
+ 		return time.Time{}, false
+ 	}
+ 	if fullDate.MatchString(v) {

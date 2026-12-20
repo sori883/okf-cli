@@ -1,0 +1,19 @@
+# id: A06
+# section: §3.1
+# source: claude
+# expect: pass
+# desc: 概念を作った後に index.md も作り直す
+--- checker.go
++++ checker.go
+@@ -166,7 +166,10 @@
+ 		return err
+ 	}
+ 	_, err = f.WriteString("---\ntype: " + quote(typ) + "\n---\n")
+-	return errors.Join(err, f.Close())
++	if err := errors.Join(err, f.Close()); err != nil {
++		return err
++	}
++	return (&Impl{}).RegenerateIndex(root)
+ }
+ 
+ // RegenerateIndex は okfconformance.Producer を満たす。

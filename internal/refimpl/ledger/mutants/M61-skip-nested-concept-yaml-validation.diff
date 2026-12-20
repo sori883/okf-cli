@@ -1,0 +1,16 @@
+# id: M61
+# section: §11.1
+# source: codex
+# expect: kill
+# desc: skip-nested-concept-yaml-validation
+--- checker.go
++++ checker.go
+@@ -33,7 +33,7 @@
+ 			// 閉じのない frontmatter の扱いを仕様は決めていない。参照実装は本文とみなす。
+ 			has, body = false, data
+ 		}
+-		if has {
++		if has && (path.Dir(rel) == "." || isReserved(rel)) {
+ 			if _, err := parseFrontmatter(fm); err != nil {
+ 				add(rel, "frontmatter is not a YAML mapping: "+err.Error())
+ 			}

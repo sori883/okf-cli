@@ -1,0 +1,16 @@
+# id: R31
+# section: §6
+# source: codex-review3
+# expect: kill
+# desc: unknown-uri-scheme-as-local
+--- consumer.go
++++ consumer.go
+@@ -290,7 +290,7 @@
+ 
+ // resolve は §6 の 3 規則。
+ func resolve(from, ref string) okfconformance.Resolution {
+-	if uriScheme.MatchString(ref) {
++	if uriScheme.MatchString(ref) && (strings.HasPrefix(strings.ToLower(ref),"http") || strings.HasPrefix(ref,"mailto:")) {
+ 		return okfconformance.Resolution{Kind: okfconformance.ResolvedURL}
+ 	}
+ 	ref, _, _ = strings.Cut(ref, "#")

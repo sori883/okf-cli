@@ -1,0 +1,16 @@
+# id: R48
+# section: §8.1
+# source: codex-review3
+# expect: kill
+# desc: delete-root-index-on-regenerate
+--- checker.go
++++ checker.go
+@@ -208,7 +208,7 @@
+ 			fmt.Fprintf(&sb, "* [%s](%s/)\n", dir, escapePath(dir))
+ 		}
+ 	}
+-	return os.WriteFile(filepath.Join(root, "index.md"), []byte(sb.String()), 0o644)
++	if _,e:=os.Stat(filepath.Join(root,"index.md")); e==nil { return os.Remove(filepath.Join(root,"index.md")) }; return os.WriteFile(filepath.Join(root, "index.md"), []byte(sb.String()), 0o644)
+ }
+ 
+ // escapePath はパスを区切りごとに percent-encoding する(§6)。

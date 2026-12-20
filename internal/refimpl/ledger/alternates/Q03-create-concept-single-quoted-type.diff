@@ -1,0 +1,16 @@
+# id: Q03
+# section: §4.1
+# source: claude-review3
+# expect: pass
+# desc: create-concept-single-quoted-type
+--- checker.go
++++ checker.go
+@@ -165,7 +165,7 @@
+ 	if err != nil {
+ 		return err
+ 	}
+-	_, err = f.WriteString("---\ntype: " + quote(typ) + "\n---\n")
++	_, err = f.WriteString("---\ntype: '" + strings.ReplaceAll(typ, "'", "''") + "'\n---\n")
+ 	return errors.Join(err, f.Close())
+ }
+ 

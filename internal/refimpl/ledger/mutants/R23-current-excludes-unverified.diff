@@ -1,0 +1,16 @@
+# id: R23
+# section: §5.4
+# source: codex-review3
+# expect: kill
+# desc: current-excludes-unverified
+--- consumer.go
++++ consumer.go
+@@ -219,7 +219,7 @@
+ 	}
+ 	var out []string
+ 	for id, c := range snap.Concepts {
+-		if c.Status == "stable" || c.Status == "draft" {
++		if (c.Status == "stable" || c.Status == "draft") && c.TrustTier != okfconformance.Unverified {
+ 			out = append(out, id)
+ 		}
+ 	}

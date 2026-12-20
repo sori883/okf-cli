@@ -1,0 +1,16 @@
+# id: M15
+# section: §5
+# source: codex
+# expect: kill
+# desc: reject-native-generated-date-only
+--- consumer.go
++++ consumer.go
+@@ -226,7 +226,7 @@
+ 	hasGen := false
+ 	if g := get(fm, "generated"); !absent(g) {
+ 		t, ok := parseTimestamp(get(g, "at"))
+-		if !ok {
++		if !ok || (get(g, "at").Tag == "!!timestamp" && fullDate.MatchString(get(g, "at").Value)) {
+ 			// generated.at を解釈できない場合、どの事象も current とは言えない(安全側)。
+ 			return okfconformance.Unverified
+ 		}

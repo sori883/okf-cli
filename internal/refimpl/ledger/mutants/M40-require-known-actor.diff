@@ -1,0 +1,16 @@
+# id: M40
+# section: §7
+# source: codex
+# expect: kill
+# desc: require-known-actor
+--- consumer.go
++++ consumer.go
+@@ -245,7 +245,7 @@
+ 		if strings.HasPrefix(by, "human:") {
+ 			return okfconformance.HumanReviewed
+ 		}
+-		tier = okfconformance.MachineConfirmed
++		if strings.HasPrefix(by, "process:") || strings.HasPrefix(by, "team:") || strings.Contains(by, "/") { tier = okfconformance.MachineConfirmed }
+ 	}
+ 	return tier
+ }

@@ -1,0 +1,16 @@
+# id: N39
+# section: §10.3
+# source: claude
+# expect: kill
+# desc: レベル 2 の Computation 見出しだけを認める
+--- markdown.go
++++ markdown.go
+@@ -75,7 +75,7 @@
+ 			if level > 0 && h.Level <= level {
+ 				return "", false
+ 			}
+-			if level == 0 && isATX(h, body) && inlineText(h, body) == "Computation" {
++			if level == 0 && h.Level == 2 && isATX(h, body) && inlineText(h, body) == "Computation" {
+ 				level = h.Level
+ 			}
+ 			continue

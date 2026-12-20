@@ -1,0 +1,17 @@
+# id: N66
+# section: §11.2
+# source: claude
+# expect: kill
+# desc: 空リストの stale_after を不正な値とする
+--- consumer.go
++++ consumer.go
+@@ -259,6 +259,9 @@
+ // fresh は §5.5。
+ func fresh(fm *yaml.Node, now time.Time) bool {
+ 	n := get(fm, "stale_after")
++	if n != nil && n.Kind == yaml.SequenceNode {
++		return false
++	}
+ 	if absent(n) {
+ 		return true
+ 	}

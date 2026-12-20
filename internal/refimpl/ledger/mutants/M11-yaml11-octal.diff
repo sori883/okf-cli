@@ -1,0 +1,15 @@
+# id: M11
+# section: §4
+# source: codex
+# expect: kill
+# desc: yaml11-octal
+--- consumer.go
++++ consumer.go
+@@ -176,6 +176,7 @@
+ 	switch {
+ 	case decInt.MatchString(v):
+ 		base = 10
++        if len(v) > 1 && strings.HasPrefix(v, "0") { base = 8 }
+ 		v = strings.TrimPrefix(v, "+")
+ 	case octInt.MatchString(v):
+ 		base, v = 8, v[2:]

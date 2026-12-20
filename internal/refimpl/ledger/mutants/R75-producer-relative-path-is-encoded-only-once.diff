@@ -1,0 +1,16 @@
+# id: R75
+# section: ?
+# source: codex-review3
+# expect: kill
+# desc: producer-relative-path-is-encoded-only-once
+--- checker.go
++++ checker.go
+@@ -215,7 +215,7 @@
+ func escapePath(p string) string {
+ 	segs := strings.Split(p, "/")
+ 	for i, s := range segs {
+-		segs[i] = url.PathEscape(s)
++		if strings.Contains(s,"%") {segs[i]=s}else{segs[i]=url.PathEscape(s)}
+ 	}
+ 	return strings.Join(segs, "/")
+ }

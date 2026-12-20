@@ -1,0 +1,16 @@
+# id: R70
+# section: §11.2
+# source: codex-review3
+# expect: kill
+# desc: warnings-omit-missing-name
+--- checker.go
++++ checker.go
+@@ -84,7 +84,7 @@
+ 		}
+ 		requireKeys("verified", "by", "at")
+ 		requireKeys("sources", "resource")
+-		requireKeys("parameters", "name", "type")
++		requireKeys("parameters", "type")
+ 		if g := get(d.fm, "generated"); !absent(g) && absent(get(g, "by")) {
+ 			add(d.rel, okfconformance.WarnMissingRequiredKey, "generated has no by")
+ 		}

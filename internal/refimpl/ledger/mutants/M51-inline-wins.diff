@@ -1,0 +1,16 @@
+# id: M51
+# section: §10.3
+# source: codex
+# expect: kill
+# desc: inline-wins
+--- consumer.go
++++ consumer.go
+@@ -262,7 +262,7 @@
+ 
+ // findComputation は §10.3。
+ func findComputation(b *bundle, d doc) *okfconformance.Computation {
+-	if v, ok := scalar(get(d.fm, "computation")); ok {
++	if code, ok := inlineComputation(d.body); ok { return &okfconformance.Computation{Code:code} }; if v, ok := scalar(get(d.fm, "computation")); ok {
+ 		r := resolve(d.rel, v)
+ 		if r.Kind != okfconformance.ResolvedInBundle {
+ 			return nil

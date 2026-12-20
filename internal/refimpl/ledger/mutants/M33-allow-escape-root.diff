@@ -1,0 +1,16 @@
+# id: M33
+# section: §6
+# source: codex
+# expect: kill
+# desc: allow-escape-root
+--- consumer.go
++++ consumer.go
+@@ -306,7 +306,7 @@
+ 		case "", ".":
+ 		case "..":
+ 			if len(stack) == 0 {
+-				return okfconformance.Resolution{Kind: okfconformance.ResolvedExternal}
++				return okfconformance.Resolution{Kind: okfconformance.ResolvedInBundle, Path: path.Clean(ref)}
+ 			}
+ 			stack = stack[:len(stack)-1]
+ 		default:

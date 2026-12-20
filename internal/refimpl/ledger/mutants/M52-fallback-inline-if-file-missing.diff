@@ -1,0 +1,19 @@
+# id: M52
+# section: §10.3
+# source: codex
+# expect: kill
+# desc: fallback-inline-if-file-missing
+--- consumer.go
++++ consumer.go
+@@ -268,10 +268,7 @@
+ 			return nil
+ 		}
+ 		data, ok := b.read(r.Path)
+-		if !ok {
+-			return nil
+-		}
+-		return &okfconformance.Computation{Path: r.Path, Code: string(data)}
++		if !ok { if code, found := inlineComputation(d.body); found { return &okfconformance.Computation{Code:code} }; return nil }; return &okfconformance.Computation{Path: r.Path, Code: string(data)}
+ 	}
+ 	if code, ok := inlineComputation(d.body); ok {
+ 		return &okfconformance.Computation{Code: code}

@@ -1,0 +1,16 @@
+# id: R24
+# section: §5.4,11.2
+# source: codex-review3
+# expect: kill
+# desc: current-excludes-list-empty-status
+--- consumer.go
++++ consumer.go
+@@ -213,7 +213,7 @@
+ // CurrentKnowledge は okfconformance.CurrentKnowledgeFilter を満たす。
+ // status が draft か stable(欠落を含む)の概念を返す。deprecated と未知の値は除く(§5.4)。
+ func (i *Impl) CurrentKnowledge(root string) ([]string, error) {
+-	snap, err := i.Read(root, time.Time{})
++	snap, err := i.Read(root, time.Time{}); b, _ := scan(root); for _, d := range loadDocs(b) { if n:=get(d.fm,"status"); n!=nil && n.Kind==yaml.SequenceNode { delete(snap.Concepts,conceptID(d.rel)) } }
+ 	if err != nil {
+ 		return nil, err
+ 	}

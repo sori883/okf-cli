@@ -1,0 +1,16 @@
+# id: N53
+# section: §11.1
+# source: claude
+# expect: kill
+# desc: ルートの .md の frontmatter だけを確かめる
+--- checker.go
++++ checker.go
+@@ -33,7 +33,7 @@
+ 			// 閉じのない frontmatter の扱いを仕様は決めていない。参照実装は本文とみなす。
+ 			has, body = false, data
+ 		}
+-		if has {
++		if has && !strings.Contains(rel, "/") {
+ 			if _, err := parseFrontmatter(fm); err != nil {
+ 				add(rel, "frontmatter is not a YAML mapping: "+err.Error())
+ 			}

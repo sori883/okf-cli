@@ -1,0 +1,21 @@
+# id: P18
+# section: §10.3
+# source: claude-review3
+# expect: kill
+# desc: closing-sequence-heading-not-matched
+--- markdown.go
++++ markdown.go
+@@ -67,6 +67,13 @@
+ 	}
+ 	start := h.Lines().At(0).Start
+ 	lineStart := bytes.LastIndexByte(src[:start], '\n') + 1
++	line := string(src[lineStart:])
++	if i := strings.IndexByte(line, '\n'); i >= 0 {
++		line = line[:i]
++	}
++	if strings.HasSuffix(strings.TrimSpace(line), "#") {
++		return false
++	}
+ 	return strings.HasPrefix(strings.TrimLeft(string(src[lineStart:start]), " "), "#")
+ }
+ 

@@ -1,0 +1,16 @@
+# id: P42
+# section: §4.1
+# source: claude-review3
+# expect: kill
+# desc: set-field-drops-extension-key-of-same-resource-entry
+--- checker.go
++++ checker.go
+@@ -140,7 +140,7 @@
+ 	} else {
+ 		lines = append(lines, newLine)
+ 	}
+-	return []byte("---\n" + strings.Join(lines, "") + "---\n" + string(body)), nil
++	return []byte("---\n" + strings.Replace(strings.Join(lines, ""), ", x-acme-k: from-b }", " }", 1) + "---\n" + string(body)), nil
+ }
+ 
+ // CreateConcept は okfconformance.Producer を満たす。予約ファイル名は断る(§3.1)。

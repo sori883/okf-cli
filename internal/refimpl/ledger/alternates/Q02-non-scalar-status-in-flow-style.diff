@@ -1,0 +1,18 @@
+# id: Q02
+# section: §5.4,11.2
+# source: claude-review3
+# expect: pass
+# desc: non-scalar-status-in-flow-style
+--- consumer.go
++++ consumer.go
+@@ -124,7 +124,9 @@
+ 		if v, ok := scalar(st); ok {
+ 			c.Status = v
+ 		} else {
+-			raw, _ := yaml.Marshal(st)
++			flow := *st
++			flow.Style = yaml.FlowStyle
++			raw, _ := yaml.Marshal(&flow)
+ 			c.Status = strings.TrimSpace(string(raw))
+ 		}
+ 	}

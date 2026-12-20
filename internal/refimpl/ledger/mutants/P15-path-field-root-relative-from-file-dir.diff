@@ -1,0 +1,16 @@
+# id: P15
+# section: §6,6.2
+# source: claude-review3
+# expect: kill
+# desc: path-field-root-relative-from-file-dir
+--- consumer.go
++++ consumer.go
+@@ -313,7 +313,7 @@
+ 		return okfconformance.Resolution{Kind: okfconformance.ResolvedInBundle, Path: from}
+ 	}
+ 	var stack []string
+-	if strings.HasPrefix(ref, "/") {
++	if strings.HasPrefix(ref, "/") && strings.Count(ref, "/") == 1 {
+ 		ref = ref[1:]
+ 	} else if dir := path.Dir(from); dir != "." {
+ 		stack = strings.Split(dir, "/")

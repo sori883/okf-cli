@@ -1,0 +1,16 @@
+# id: P31
+# section: §5.5
+# source: claude-review3
+# expect: kill
+# desc: native-malformed-stale-after-not-warned
+--- checker.go
++++ checker.go
+@@ -88,7 +88,7 @@
+ 		if g := get(d.fm, "generated"); !absent(g) && absent(get(g, "by")) {
+ 			add(d.rel, okfconformance.WarnMissingRequiredKey, "generated has no by")
+ 		}
+-		if n := get(d.fm, "stale_after"); !absent(n) {
++		if n := get(d.fm, "stale_after"); !absent(n) && n.Kind == 8 && n.Style != 0 {
+ 			if _, ok := parseTimestamp(n); !ok {
+ 				add(d.rel, okfconformance.WarnMalformedValue, "stale_after is malformed")
+ 			}

@@ -1,0 +1,16 @@
+# id: R61
+# section: §3
+# source: codex-review3
+# expect: excluded
+# desc: producer-invalid-utf8-reserved-body — 対象外: §3 の UTF-8 要件は「Each concept is a UTF-8 Markdown file」で概念にかかる。バンドルルートの index.md の本文は概念ではないので、スイートは問わない(過剰制約を外した)
+--- checker.go
++++ checker.go
+@@ -185,7 +185,7 @@
+ 	var sb strings.Builder
+ 	sb.WriteString("---\n")
+ 	sb.Write(fm)
+-	sb.WriteString("---\n\n# Concepts\n\n")
++	sb.WriteString("---\n\n# Concepts\n\n\xff")
+ 	docs := loadDocs(b)
+ 	slices.SortFunc(docs, func(x, y doc) int { return strings.Compare(x.rel, y.rel) })
+ 	for _, d := range docs {

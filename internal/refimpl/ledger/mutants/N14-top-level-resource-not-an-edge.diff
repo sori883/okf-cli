@@ -1,0 +1,15 @@
+# id: N14
+# section: §6.4
+# source: claude
+# expect: kill
+# desc: resource を辺にしない
+--- consumer.go
++++ consumer.go
+@@ -93,7 +93,6 @@
+ func refs(d doc) []string {
+ 	out := links(d.body)
+ 	for _, n := range []*yaml.Node{
+-		get(d.fm, "resource"),
+ 		get(d.fm, "superseded_by"),
+ 		get(d.fm, "computation"),
+ 		get(get(d.fm, "executor"), "resource"),

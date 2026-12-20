@@ -1,0 +1,16 @@
+# id: P06
+# section: §5.4
+# source: claude-review3
+# expect: kill
+# desc: current-includes-deprecated-with-replacement
+--- consumer.go
++++ consumer.go
+@@ -233,7 +233,7 @@
+ 	}
+ 	var out []string
+ 	for id, c := range snap.Concepts {
+-		if c.Status == "stable" || c.Status == "draft" {
++		if c.Status == "stable" || c.Status == "draft" || c.Status == "deprecated" && len(snap.Edges) > 0 {
+ 			out = append(out, id)
+ 		}
+ 	}

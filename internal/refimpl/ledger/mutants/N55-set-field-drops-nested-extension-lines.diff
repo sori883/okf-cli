@@ -1,0 +1,17 @@
+# id: N55
+# section: §4.1
+# source: claude
+# expect: kill
+# desc: 書き換えのときに字下げした x- の行を落とす
+--- checker.go
++++ checker.go
+@@ -135,7 +135,8 @@
+ 			start = m.Content[i].Line - 1
+ 		}
+ 	}
+-	if start >= 0 {
++	lines = slices.DeleteFunc(lines, func(l string) bool { return strings.HasPrefix(strings.TrimLeft(l, " -"), "x-") && strings.HasPrefix(l, " ") })
++	if start >= 0 && start < len(lines) && end <= len(lines) {
+ 		lines = slices.Replace(lines, start, end, newLine)
+ 	} else {
+ 		lines = append(lines, newLine)

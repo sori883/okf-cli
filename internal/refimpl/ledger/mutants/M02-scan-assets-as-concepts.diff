@@ -1,0 +1,16 @@
+# id: M02
+# section: §3.2
+# source: codex
+# expect: kill
+# desc: scan-assets-as-concepts
+--- bundle.go
++++ bundle.go
+@@ -83,7 +83,7 @@
+ func (b *bundle) mdFiles() []string {
+ 	var out []string
+ 	for f := range b.files {
+-		if strings.HasSuffix(f, ".md") {
++		if true {
+ 			out = append(out, f)
+ 		}
+ 	}

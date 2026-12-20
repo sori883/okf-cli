@@ -1,0 +1,16 @@
+# id: P27
+# section: §4
+# source: claude-review3
+# expect: kill
+# desc: tagged-key-not-recognized
+--- bundle.go
++++ bundle.go
+@@ -134,7 +134,7 @@
+ 		return nil
+ 	}
+ 	for i := 0; i+1 < len(m.Content); i += 2 {
+-		if m.Content[i].Value == key {
++		if m.Content[i].Value == key && m.Content[i].Style&yaml.TaggedStyle == 0 {
+ 			return deref(m.Content[i+1])
+ 		}
+ 	}

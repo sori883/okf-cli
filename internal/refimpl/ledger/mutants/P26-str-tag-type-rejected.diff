@@ -1,0 +1,17 @@
+# id: P26
+# section: §4
+# source: claude-review3
+# expect: kill
+# desc: str-tag-type-rejected
+--- consumer.go
++++ consumer.go
+@@ -113,6 +113,9 @@
+ 
+ func readConcept(b *bundle, d doc, now time.Time) okfconformance.Concept {
+ 	typ, _ := scalar(get(d.fm, "type"))
++	if n := get(d.fm, "type"); n != nil && n.Style&yaml.TaggedStyle != 0 {
++		typ = ""
++	}
+ 	c := okfconformance.Concept{
+ 		Type:      typ,
+ 		Status:    "stable",

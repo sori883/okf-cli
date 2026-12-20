@@ -1,0 +1,16 @@
+# id: M17
+# section: §5.1
+# source: codex
+# expect: kill
+# desc: ignore-source-window-override
+--- consumer.go
++++ consumer.go
+@@ -136,7 +136,7 @@
+ 		src := okfconformance.Source{ID: id, Resource: res}
+ 		if n, ok := coreInt(get(s, "usage_count")); ok {
+ 			src.UsageCount = &n
+-			w := get(s, "usage_window")
++			w := get(d.fm, "usage_window")
+ 			if absent(w) {
+ 				w = get(d.fm, "usage_window")
+ 			}

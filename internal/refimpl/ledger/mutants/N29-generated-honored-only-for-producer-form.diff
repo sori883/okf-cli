@@ -1,0 +1,16 @@
+# id: N29
+# section: §7
+# source: claude
+# expect: kill
+# desc: generated.by が producer/version の形のときだけ generated を使う
+--- consumer.go
++++ consumer.go
+@@ -230,7 +230,7 @@
+ func trustTier(fm *yaml.Node) okfconformance.TrustTier {
+ 	var genAt time.Time
+ 	hasGen := false
+-	if g := get(fm, "generated"); !absent(g) {
++	if g := get(fm, "generated"); !absent(g) && strings.Contains(func() string { v, _ := scalar(get(g, "by")); return v }(), "/") && !strings.Contains(func() string { v, _ := scalar(get(g, "by")); return v }(), ":") {
+ 		t, ok := parseTimestamp(get(g, "at"))
+ 		if !ok {
+ 			// generated.at を解釈できない場合、どの事象も current とは言えない(安全側)。

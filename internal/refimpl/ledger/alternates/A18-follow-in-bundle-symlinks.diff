@@ -1,0 +1,22 @@
+# id: A18
+# section: §3.2
+# source: claude
+# expect: pass
+# desc: バンドルの中を指すシンボリックリンクはたどる
+--- bundle.go
++++ bundle.go
+@@ -48,6 +48,14 @@
+ 			return nil
+ 		}
+ 		if d.Type()&fs.ModeSymlink != 0 {
++			real, err1 := filepath.EvalSymlinks(p)
++			rootReal, err2 := filepath.EvalSymlinks(root)
++			st, err3 := os.Stat(p)
++			if err1 == nil && err2 == nil && err3 == nil && st.Mode().IsRegular() && strings.HasPrefix(real, rootReal+string(filepath.Separator)) {
++				if rel, err := filepath.Rel(root, p); err == nil {
++					b.files[filepath.ToSlash(rel)] = true
++				}
++			}
+ 			return nil
+ 		}
+ 		rel, err := filepath.Rel(root, p)

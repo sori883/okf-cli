@@ -1,0 +1,16 @@
+# id: A20
+# section: §11.1
+# source: claude
+# expect: pass
+# desc: Violations を返さず合否だけ返す
+--- checker.go
++++ checker.go
+@@ -52,7 +52,7 @@
+ 			}
+ 		}
+ 	}
+-	return okfconformance.BundleReport{Conformant: len(vs) == 0, Violations: vs}, nil
++	return okfconformance.BundleReport{Conformant: len(vs) == 0}, nil
+ }
+ 
+ // Warnings は okfconformance.WarningReporter を満たす。

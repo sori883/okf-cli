@@ -1,0 +1,15 @@
+# id: R73
+# section: §11.2,12.1
+# source: codex-review3
+# expect: kill
+# desc: reject-legacy-no-version-with-path-field
+--- consumer.go
++++ consumer.go
+@@ -64,6 +64,7 @@
+ 	var concepts []doc
+ 	for _, d := range loadDocs(b) {
+ 		if d.isConcept() {
++ if !absent(get(d.fm,"resource")) && !b.files["index.md"] {continue};
+ 			concepts = append(concepts, d)
+ 		}
+ 	}

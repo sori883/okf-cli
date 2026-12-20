@@ -1,0 +1,17 @@
+# id: N37
+# section: §6.1
+# source: claude
+# expect: kill
+# desc: HTML の href も辺にする
+--- markdown.go
++++ markdown.go
+@@ -28,6 +28,9 @@
+ // コードの中やウィキリンクはリンクにならない(goldmark が CommonMark どおりに扱う)。
+ func links(body []byte) []string {
+ 	var out []string
++	for _, mm := range regexp.MustCompile(`href="([^"]+)"`).FindAllSubmatch(body, -1) {
++		out = append(out, string(mm[1]))
++	}
+ 	_ = ast.Walk(parseBody(body), func(n ast.Node, entering bool) (ast.WalkStatus, error) {
+ 		if l, ok := n.(*ast.Link); ok && entering {
+ 			out = append(out, string(l.Destination))

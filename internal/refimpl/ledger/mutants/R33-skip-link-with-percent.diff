@@ -1,0 +1,17 @@
+# id: R33
+# section: §6.1
+# source: codex-review3
+# expect: kill
+# desc: skip-link-with-percent
+--- markdown.go
++++ markdown.go
+@@ -35,6 +35,9 @@
+ 			d := util.UnescapePunctuations(append([]byte(nil), l.Destination...))
+ 			d = util.ResolveNumericReferences(d)
+ 			d = util.ResolveEntityNames(d)
++			if strings.Contains(string(d), "%25") {
++				return ast.WalkContinue, nil
++			}
+ 			out = append(out, string(d))
+ 		}
+ 		return ast.WalkContinue, nil

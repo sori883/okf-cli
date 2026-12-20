@@ -1,0 +1,15 @@
+# id: R42
+# section: §10.3
+# source: codex-review3
+# expect: kill
+# desc: tilde-fence-nested-heading-ignored
+--- markdown.go
++++ markdown.go
+@@ -84,6 +84,7 @@
+ 			continue
+ 		}
+ 		if fc, ok := n.(*ast.FencedCodeBlock); ok {
++ if level>1 && bytes.Contains(body,[]byte("~~~")) {return "",false}
+ 			var b strings.Builder
+ 			for i := 0; i < fc.Lines().Len(); i++ {
+ 				seg := fc.Lines().At(i)

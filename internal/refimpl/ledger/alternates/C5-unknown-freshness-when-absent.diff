@@ -1,0 +1,17 @@
+# id: C5
+# section: 
+# source: codex
+# expect: pass
+# skip-should: true
+# desc: C5-unknown-freshness-when-absent
+--- consumer.go
++++ consumer.go
+@@ -254,7 +254,7 @@
+ func fresh(fm *yaml.Node, now time.Time) bool {
+ 	n := get(fm, "stale_after")
+ 	if absent(n) {
+-		return true
++		return false
+ 	}
+ 	t, ok := parseTimestamp(n)
+ 	return ok && now.Before(t)

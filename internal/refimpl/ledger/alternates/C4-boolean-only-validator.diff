@@ -1,0 +1,16 @@
+# id: C4
+# section: 
+# source: codex
+# expect: pass
+# desc: C4-boolean-only-validator
+--- checker.go
++++ checker.go
+@@ -52,7 +52,7 @@
+ 			}
+ 		}
+ 	}
+-	return okfconformance.BundleReport{Conformant: len(vs) == 0, Violations: vs}, nil
++	return okfconformance.BundleReport{Conformant: len(vs) == 0, Violations: nil}, nil
+ }
+ 
+ // Warnings は okfconformance.WarningReporter を満たす。

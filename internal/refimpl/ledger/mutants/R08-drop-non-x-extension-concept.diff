@@ -1,0 +1,16 @@
+# id: R08
+# section: §4.1
+# source: codex-review3
+# expect: kill
+# desc: drop-non-x-extension-concept
+--- consumer.go
++++ consumer.go
+@@ -45,7 +45,7 @@
+ 
+ // isConcept は §3.2 規則 1。
+ func (d doc) isConcept() bool {
+-	if isReserved(d.rel) || d.fm == nil {
++	if isReserved(d.rel) || d.fm == nil || get(d.fm, "owner") != nil {
+ 		return false
+ 	}
+ 	_, ok := scalar(get(d.fm, "type"))

@@ -1,0 +1,16 @@
+# id: M27
+# section: §5.5
+# source: codex
+# expect: kill
+# desc: fresh-at-equality
+--- consumer.go
++++ consumer.go
+@@ -257,7 +257,7 @@
+ 		return true
+ 	}
+ 	t, ok := parseTimestamp(n)
+-	return ok && now.Before(t)
++	return ok && !now.After(t)
+ }
+ 
+ // findComputation は §10.3。

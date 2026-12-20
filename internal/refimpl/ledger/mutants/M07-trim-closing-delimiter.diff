@@ -1,0 +1,16 @@
+# id: M07
+# section: §4
+# source: codex
+# expect: kill
+# desc: trim-closing-delimiter
+--- bundle.go
++++ bundle.go
+@@ -104,7 +104,7 @@
+ 	}
+ 	off := len(lines[0])
+ 	for _, l := range lines[1:] {
+-		if string(bytes.TrimRight(l, "\n")) == "---" {
++		if strings.TrimSpace(string(l)) == "---" {
+ 			return src[len(lines[0]):off], src[off+len(l):], true, nil
+ 		}
+ 		off += len(l)

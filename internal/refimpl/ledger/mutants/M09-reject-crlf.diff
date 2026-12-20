@@ -1,0 +1,15 @@
+# id: M09
+# section: §4,11.1
+# source: codex
+# expect: excluded
+# desc: reject-crlf
+--- checker.go
++++ checker.go
+@@ -28,6 +28,7 @@
+ 	slices.Sort(files)
+ 	for _, rel := range files {
+ 		data, _ := b.read(rel)
++        if strings.Contains(string(data), "\r\n") { add(rel, "CRLF unsupported"); continue }
+ 		fm, body, has, err := splitFrontmatter(data)
+ 		if err != nil {
+ 			// 閉じのない frontmatter の扱いを仕様は決めていない。参照実装は本文とみなす。

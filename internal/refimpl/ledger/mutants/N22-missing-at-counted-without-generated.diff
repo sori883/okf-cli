@@ -1,0 +1,16 @@
+# id: N22
+# section: §11.2
+# source: claude
+# expect: kill
+# desc: at のない事象を、generated がなければ current とする
+--- consumer.go
++++ consumer.go
+@@ -242,7 +242,7 @@
+ 	for _, ev := range list(get(fm, "verified")) {
+ 		by, ok1 := scalar(get(ev, "by"))
+ 		at, ok2 := parseTimestamp(get(ev, "at"))
+-		if !ok1 || !ok2 {
++		if !ok1 || (!ok2 && hasGen) {
+ 			continue
+ 		}
+ 		if hasGen && at.Before(genAt) {

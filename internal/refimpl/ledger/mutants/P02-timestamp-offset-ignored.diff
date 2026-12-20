@@ -1,0 +1,15 @@
+# id: P02
+# section: §5
+# source: claude-review3
+# expect: kill
+# desc: timestamp-offset-ignored
+--- bundle.go
++++ bundle.go
+@@ -202,6 +202,7 @@
+ 			return time.Time{}, false
+ 		}
+ 		t, err := time.Parse(time.RFC3339Nano, strings.ToUpper(v))
++		t = time.Date(t.Year(), t.Month(), t.Day(), t.Hour(), t.Minute(), t.Second(), t.Nanosecond(), time.UTC)
+ 		return t, err == nil
+ 	}
+ 	return time.Time{}, false

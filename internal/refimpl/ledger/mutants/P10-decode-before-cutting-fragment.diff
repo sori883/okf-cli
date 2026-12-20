@@ -1,0 +1,17 @@
+# id: P10
+# section: §6
+# source: claude-review3
+# expect: kill
+# desc: decode-before-cutting-fragment
+--- consumer.go
++++ consumer.go
+@@ -307,6 +307,9 @@
+ 	if uriScheme.MatchString(ref) {
+ 		return okfconformance.Resolution{Kind: okfconformance.ResolvedURL}
+ 	}
++	if dec, err := url.PathUnescape(ref); err == nil {
++		ref = dec
++	}
+ 	ref, _, _ = strings.Cut(ref, "#")
+ 	ref, _, _ = strings.Cut(ref, "?")
+ 	if ref == "" {

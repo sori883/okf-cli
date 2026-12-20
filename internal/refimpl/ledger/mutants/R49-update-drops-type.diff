@@ -1,0 +1,16 @@
+# id: R49
+# section: §4
+# source: codex-review3
+# expect: kill
+# desc: update-drops-type
+--- checker.go
++++ checker.go
+@@ -140,7 +140,7 @@
+ 	} else {
+ 		lines = append(lines, newLine)
+ 	}
+-	return []byte("---\n" + strings.Join(lines, "") + "---\n" + string(body)), nil
++	return []byte("---\n" + strings.Replace(strings.Replace(strings.Join(lines, ""), "type: Reference\n", "",1), "type: Attested Computation\n","",1) + "---\n" + string(body)), nil
+ }
+ 
+ // CreateConcept は okfconformance.Producer を満たす。予約ファイル名は断る(§3.1)。

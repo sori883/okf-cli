@@ -1,0 +1,19 @@
+# id: P33
+# section: §11.1
+# source: claude-review3
+# expect: kill
+# desc: empty-mapping-frontmatter-rejected
+--- checker.go
++++ checker.go
+@@ -34,8 +34,10 @@
+ 			has, body = false, data
+ 		}
+ 		if has {
+-			if _, err := parseFrontmatter(fm); err != nil {
++			if m, err := parseFrontmatter(fm); err != nil {
+ 				add(rel, "frontmatter is not a YAML mapping: "+err.Error())
++			} else if len(m.Content) == 0 {
++				add(rel, "empty mapping")
+ 			}
+ 		}
+ 		switch base := path.Base(rel); {

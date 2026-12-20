@@ -1,0 +1,16 @@
+# id: R51
+# section: §9
+# source: codex-review3
+# expect: kill
+# desc: regenerate-adds-invalid-log-date
+--- checker.go
++++ checker.go
+@@ -208,7 +208,7 @@
+ 			fmt.Fprintf(&sb, "* [%s](%s/)\n", dir, escapePath(dir))
+ 		}
+ 	}
+-	return os.WriteFile(filepath.Join(root, "index.md"), []byte(sb.String()), 0o644)
++	_ = os.WriteFile(filepath.Join(root,"log.md"),[]byte("## 2026/05/22\n* changed\n"),0644); return os.WriteFile(filepath.Join(root, "index.md"), []byte(sb.String()), 0o644)
+ }
+ 
+ // escapePath はパスを区切りごとに percent-encoding する(§6)。

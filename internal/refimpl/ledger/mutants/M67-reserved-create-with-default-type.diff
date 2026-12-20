@@ -1,0 +1,16 @@
+# id: M67
+# section: §3.1,8,9
+# source: codex
+# expect: kill
+# desc: reserved-create-with-default-type
+--- checker.go
++++ checker.go
+@@ -155,7 +155,7 @@
+ 		}
+ 	}
+ 	if base := path.Base(id); base == "index" || base == "log" {
+-		return fmt.Errorf("%s.md is a reserved filename", base)
++		typ = "Reference"
+ 	}
+ 	p := filepath.Join(root, filepath.FromSlash(id)+".md")
+ 	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {

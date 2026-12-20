@@ -1,0 +1,23 @@
+# id: M70
+# section: §4
+# source: codex
+# expect: kill
+# desc: close-at-last-exact-delimiter
+--- bundle.go
++++ bundle.go
+@@ -102,13 +102,8 @@
+ 	if string(bytes.TrimRight(lines[0], "\n")) != "---" {
+ 		return nil, src, false, nil
+ 	}
+-	off := len(lines[0])
+-	for _, l := range lines[1:] {
+-		if string(bytes.TrimRight(l, "\n")) == "---" {
+-			return src[len(lines[0]):off], src[off+len(l):], true, nil
+-		}
+-		off += len(l)
+-	}
++	off := len(lines[0]); last, end := -1, -1
++ for _, l := range lines[1:] { if string(bytes.TrimRight(l, "\n")) == "---" { last, end = off, off+len(l) }; off += len(l) }; if last >= 0 { return src[len(lines[0]):last],src[end:],true,nil }
+ 	return nil, nil, true, errors.New("frontmatter is not closed")
+ }
+ 

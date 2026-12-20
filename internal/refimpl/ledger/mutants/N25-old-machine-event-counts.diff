@@ -1,0 +1,15 @@
+# id: N25
+# section: §5.3
+# source: claude
+# expect: kill
+# desc: 古いプロセスの事象を machine として数える
+--- consumer.go
++++ consumer.go
+@@ -246,6 +246,7 @@
+ 			continue
+ 		}
+ 		if hasGen && at.Before(genAt) {
++			tier = okfconformance.MachineConfirmed
+ 			continue
+ 		}
+ 		if strings.HasPrefix(by, "human:") {

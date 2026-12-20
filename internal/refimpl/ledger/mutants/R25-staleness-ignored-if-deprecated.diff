@@ -1,0 +1,16 @@
+# id: R25
+# section: §5.5
+# source: codex-review3
+# expect: kill
+# desc: staleness-ignored-if-deprecated
+--- consumer.go
++++ consumer.go
+@@ -262,7 +262,7 @@
+ 	if absent(n) {
+ 		return true
+ 	}
+-	t, ok := parseTimestamp(n)
++	if v,_:=scalar(get(fm,"status")); v=="deprecated" { return true }; t, ok := parseTimestamp(n)
+ 	return ok && now.Before(t)
+ }
+ 

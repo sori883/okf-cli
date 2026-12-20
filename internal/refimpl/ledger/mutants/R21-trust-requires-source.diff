@@ -1,0 +1,16 @@
+# id: R21
+# section: §5.3
+# source: codex-review3
+# expect: kill
+# desc: trust-requires-source
+--- consumer.go
++++ consumer.go
+@@ -228,7 +228,7 @@
+ 
+ // trustTier は §5.3。
+ func trustTier(fm *yaml.Node) okfconformance.TrustTier {
+-	var genAt time.Time
++	if !absent(get(fm, "generated")) && absent(get(fm, "sources")) { return okfconformance.Unverified }; var genAt time.Time
+ 	hasGen := false
+ 	if g := get(fm, "generated"); !absent(g) {
+ 		t, ok := parseTimestamp(get(g, "at"))

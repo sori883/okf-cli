@@ -1,0 +1,16 @@
+# id: M25
+# section: §5.4
+# source: codex
+# expect: kill
+# desc: include-unknown-current
+--- consumer.go
++++ consumer.go
+@@ -213,7 +213,7 @@
+ 	}
+ 	var out []string
+ 	for id, c := range snap.Concepts {
+-		if c.Status == "stable" || c.Status == "draft" {
++		if c.Status != "deprecated" {
+ 			out = append(out, id)
+ 		}
+ 	}

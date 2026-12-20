@@ -1,0 +1,16 @@
+# id: A21
+# section: §5
+# source: claude
+# expect: pass
+# desc: from か to の一方が解釈できなくても window を返す(解釈できない側はゼロ値)
+--- consumer.go
++++ consumer.go
+@@ -204,7 +204,7 @@
+ func window(n *yaml.Node) *okfconformance.Window {
+ 	from, ok1 := parseTimestamp(get(n, "from"))
+ 	to, ok2 := parseTimestamp(get(n, "to"))
+-	if !ok1 || !ok2 {
++	if !ok1 && !ok2 {
+ 		return nil
+ 	}
+ 	return &okfconformance.Window{From: from.UTC(), To: to.UTC()}

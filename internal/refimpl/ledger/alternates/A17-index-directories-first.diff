@@ -1,0 +1,36 @@
+# id: A17
+# section: §8
+# source: claude
+# expect: pass
+# desc: index.md でディレクトリを概念より先に並べ、説明を付けない
+--- checker.go
++++ checker.go
+@@ -185,7 +185,18 @@
+ 	var sb strings.Builder
+ 	sb.WriteString("---\n")
+ 	sb.Write(fm)
+-	sb.WriteString("---\n\n# Concepts\n\n")
++	sb.WriteString("---\n\n")
++	var dirFirst []string
++	for dir := range b.dirs {
++		if !strings.Contains(dir, "/") {
++			dirFirst = append(dirFirst, dir)
++		}
++	}
++	slices.Sort(dirFirst)
++	for _, dir := range dirFirst {
++		fmt.Fprintf(&sb, "* [%s/](%s/index.md)\n", dir, escapePath(dir))
++	}
++	sb.WriteString("\n# Concepts\n\n")
+ 	docs := loadDocs(b)
+ 	slices.SortFunc(docs, func(x, y doc) int { return strings.Compare(x.rel, y.rel) })
+ 	for _, d := range docs {
+@@ -201,7 +212,7 @@
+ 			dirs = append(dirs, dir)
+ 		}
+ 	}
+-	if len(dirs) > 0 {
++	if false && len(dirs) > 0 {
+ 		slices.Sort(dirs)
+ 		sb.WriteString("\n# Directories\n\n")
+ 		for _, dir := range dirs {

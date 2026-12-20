@@ -1,0 +1,16 @@
+# id: R30
+# section: §6
+# source: codex-review3
+# expect: excluded
+# desc: query-is-part-of-file — 対象外: `?query` の付いた値の解決は仕様が定めない(§6 は URI スキーム、`/`、相対の 3 規則だけ)。スイートは問わない(過剰制約を外した)
+--- consumer.go
++++ consumer.go
+@@ -294,7 +294,7 @@
+ 		return okfconformance.Resolution{Kind: okfconformance.ResolvedURL}
+ 	}
+ 	ref, _, _ = strings.Cut(ref, "#")
+-	ref, _, _ = strings.Cut(ref, "?")
++	// query left in ref
+ 	if ref == "" {
+ 		return okfconformance.Resolution{Kind: okfconformance.ResolvedInBundle, Path: from}
+ 	}

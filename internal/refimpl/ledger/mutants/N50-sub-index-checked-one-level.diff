@@ -1,0 +1,16 @@
+# id: N50
+# section: §8
+# source: claude
+# expect: kill
+# desc: 1 階層下の index.md だけを確かめる
+--- checker.go
++++ checker.go
+@@ -46,7 +46,7 @@
+ 			for _, h := range badLogHeadings(body) {
+ 				add(rel, "date heading is not YYYY-MM-DD: "+h)
+ 			}
+-		case base == "index.md" && path.Dir(rel) != ".":
++		case base == "index.md" && path.Dir(rel) != "." && !strings.Contains(path.Dir(rel), "/"):
+ 			if has {
+ 				add(rel, "subdirectory index.md has frontmatter")
+ 			}

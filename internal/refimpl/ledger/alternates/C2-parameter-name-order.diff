@@ -1,0 +1,23 @@
+# id: C2
+# section: §10.2
+# source: codex
+# expect: pass
+# desc: parameters を名前順に並べ替えて返す
+--- consumer.go
++++ consumer.go
+@@ -1,6 +1,7 @@
+ package refimpl
+ 
+ import (
++	"slices"
+ 	"net/url"
+ 	"path"
+ 	"regexp"
+@@ -159,6 +160,7 @@
+ 			Required: req != nil && req.Tag == "!!bool" && strings.EqualFold(req.Value, "true"),
+ 		})
+ 	}
++	slices.SortFunc(c.Parameters, func(x, y okfconformance.Parameter) int { return strings.Compare(x.Name, y.Name) })
+ 	c.Computation = findComputation(b, d)
+ 	c.Runtime, _ = scalar(get(d.fm, "runtime"))
+ 	for _, r := range list(get(get(d.fm, "executor"), "receipt")) {

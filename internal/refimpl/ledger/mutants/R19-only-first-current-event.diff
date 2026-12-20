@@ -1,0 +1,16 @@
+# id: R19
+# section: §5.3
+# source: codex-review3
+# expect: kill
+# desc: only-first-current-event
+--- consumer.go
++++ consumer.go
+@@ -251,7 +251,7 @@
+ 		if strings.HasPrefix(by, "human:") {
+ 			return okfconformance.HumanReviewed
+ 		}
+-		tier = okfconformance.MachineConfirmed
++		return okfconformance.MachineConfirmed
+ 	}
+ 	return tier
+ }

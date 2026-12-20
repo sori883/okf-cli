@@ -1,0 +1,17 @@
+# id: N36
+# section: §6.1
+# source: claude
+# expect: kill
+# desc: 画像の参照も辺にする
+--- markdown.go
++++ markdown.go
+@@ -37,6 +37,9 @@
+ 			d = util.ResolveEntityNames(d)
+ 			out = append(out, string(d))
+ 		}
++		if im, ok := n.(*ast.Image); ok && entering {
++			out = append(out, string(im.Destination))
++		}
+ 		return ast.WalkContinue, nil
+ 	})
+ 	return out

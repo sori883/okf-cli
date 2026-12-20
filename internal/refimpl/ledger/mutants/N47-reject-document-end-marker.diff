@@ -1,0 +1,17 @@
+# id: N47
+# section: §4
+# source: claude
+# expect: kill
+# desc: frontmatter の中の ... を拒否する
+--- bundle.go
++++ bundle.go
+@@ -115,6 +115,9 @@
+ // parseFrontmatter は frontmatter をマッピングのノードにする。空ならキーのないマッピング。
+ func parseFrontmatter(fm []byte) (*yaml.Node, error) {
+ 	var doc yaml.Node
++	if bytes.Contains(fm, []byte("\n...")) {
++		return nil, errors.New("document end")
++	}
+ 	if err := yaml.Unmarshal(fm, &doc); err != nil {
+ 		return nil, err
+ 	}

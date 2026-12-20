@@ -1,0 +1,18 @@
+# id: M24
+# section: §5.4,11.2
+# source: codex
+# expect: kill
+# desc: default-unknown-status-to-stable
+--- consumer.go
++++ consumer.go
+@@ -122,7 +122,9 @@
+ 	if st := get(d.fm, "status"); !absent(st) {
+ 		// 語彙外の値はそのまま保つ(§11.2 規則 4)。スカラーでない値は stable ではない(§5.4)。
+ 		if v, ok := scalar(st); ok {
+-			c.Status = v
++			if v == "draft" || v == "deprecated" || v == "stable" {
++				c.Status = v
++			}
+ 		} else {
+ 			raw, _ := yaml.Marshal(st)
+ 			c.Status = strings.TrimSpace(string(raw))

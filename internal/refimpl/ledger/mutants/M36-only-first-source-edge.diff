@@ -1,0 +1,15 @@
+# id: M36
+# section: §6.2,6.4
+# source: codex
+# expect: kill
+# desc: only-first-source-edge
+--- consumer.go
++++ consumer.go
+@@ -106,6 +106,7 @@
+ 	for _, s := range list(get(d.fm, "sources")) {
+ 		if v, ok := scalar(get(s, "resource")); ok {
+ 			out = append(out, v)
++            break
+ 		}
+ 	}
+ 	return out

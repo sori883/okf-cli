@@ -1,0 +1,16 @@
+# id: M01
+# section: §3.2
+# source: codex
+# expect: kill
+# desc: include-dot-paths
+--- bundle.go
++++ bundle.go
+@@ -41,7 +41,7 @@
+ 		if p == root {
+ 			return nil
+ 		}
+-		if strings.HasPrefix(d.Name(), ".") {
++		if false && strings.HasPrefix(d.Name(), ".") {
+ 			if d.IsDir() {
+ 				return filepath.SkipDir
+ 			}

@@ -1,0 +1,17 @@
+# id: N08
+# section: §5.1
+# source: claude
+# expect: kill
+# desc: 最上位の usage_window を使わない
+--- consumer.go
++++ consumer.go
+@@ -137,9 +137,6 @@
+ 		if n, ok := coreInt(get(s, "usage_count")); ok {
+ 			src.UsageCount = &n
+ 			w := get(s, "usage_window")
+-			if absent(w) {
+-				w = get(d.fm, "usage_window")
+-			}
+ 			src.UsageWindow = window(w)
+ 		}
+ 		if t, ok := parseTimestamp(get(s, "last_modified")); ok {

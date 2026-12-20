@@ -1,0 +1,24 @@
+# id: A01
+# section: §4.1
+# source: claude
+# expect: pass
+# desc: tags を並べ替え、重複を除いて返す
+--- consumer.go
++++ consumer.go
+@@ -1,6 +1,7 @@
+ package refimpl
+ 
+ import (
++	"slices"
+ 	"net/url"
+ 	"path"
+ 	"regexp"
+@@ -127,6 +128,8 @@
+ 			c.Tags = append(c.Tags, v)
+ 		}
+ 	}
++	slices.Sort(c.Tags)
++	c.Tags = slices.Compact(c.Tags)
+ 	for _, s := range list(get(d.fm, "sources")) {
+ 		res, ok := scalar(get(s, "resource"))
+ 		if !ok {

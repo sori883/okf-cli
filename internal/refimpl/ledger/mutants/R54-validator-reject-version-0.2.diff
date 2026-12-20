@@ -1,0 +1,15 @@
+# id: R54
+# section: §11.1,12
+# source: codex-review3
+# expect: kill
+# desc: validator-reject-version-0.2
+--- checker.go
++++ checker.go
+@@ -34,6 +34,7 @@
+ 			has, body = false, data
+ 		}
+ 		if has {
++ if rel=="index.md" && strings.Contains(string(fm), "okf_version: \"0.2\"") { add(rel,"old version") };
+ 			if _, err := parseFrontmatter(fm); err != nil {
+ 				add(rel, "frontmatter is not a YAML mapping: "+err.Error())
+ 			}

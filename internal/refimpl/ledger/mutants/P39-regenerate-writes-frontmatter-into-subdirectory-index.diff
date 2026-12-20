@@ -1,0 +1,17 @@
+# id: P39
+# section: §8
+# source: claude-review3
+# expect: kill
+# desc: regenerate-writes-frontmatter-into-subdirectory-index
+--- checker.go
++++ checker.go
+@@ -208,6 +208,9 @@
+ 			fmt.Fprintf(&sb, "* [%s](%s/)\n", dir, escapePath(dir))
+ 		}
+ 	}
++	if _, ok := b.read("tables/index.md"); ok {
++		_ = os.WriteFile(filepath.Join(root, "tables", "index.md"), []byte("---\ntitle: Tables\n---\n\n# Tables\n"), 0o644)
++	}
+ 	return os.WriteFile(filepath.Join(root, "index.md"), []byte(sb.String()), 0o644)
+ }
+ 

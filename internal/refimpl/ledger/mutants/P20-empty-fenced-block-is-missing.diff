@@ -1,0 +1,16 @@
+# id: P20
+# section: §10.3
+# source: claude-review3
+# expect: kill
+# desc: empty-fenced-block-is-missing
+--- markdown.go
++++ markdown.go
+@@ -94,7 +94,7 @@
+ 				seg := fc.Lines().At(i)
+ 				b.Write(seg.Value(body))
+ 			}
+-			return b.String(), true
++			return b.String(), b.Len() > 0
+ 		}
+ 	}
+ 	return "", false

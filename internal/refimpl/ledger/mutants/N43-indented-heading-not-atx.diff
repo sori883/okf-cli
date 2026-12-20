@@ -1,0 +1,16 @@
+# id: N43
+# section: §10.3
+# source: claude
+# expect: kill
+# desc: 字下げした ATX 見出しを認めない
+--- markdown.go
++++ markdown.go
+@@ -62,7 +62,7 @@
+ 	}
+ 	start := h.Lines().At(0).Start
+ 	lineStart := bytes.LastIndexByte(src[:start], '\n') + 1
+-	return strings.HasPrefix(strings.TrimLeft(string(src[lineStart:start]), " "), "#")
++	return strings.HasPrefix(string(src[lineStart:start]), "#")
+ }
+ 
+ // inlineComputation は §10.3 規則 2: Computation という ATX 見出しのセクションの、

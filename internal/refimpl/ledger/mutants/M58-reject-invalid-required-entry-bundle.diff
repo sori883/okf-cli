@@ -1,0 +1,16 @@
+# id: M58
+# section: §11.2
+# source: codex
+# expect: kill
+# desc: reject-invalid-required-entry-bundle
+--- checker.go
++++ checker.go
+@@ -34,7 +34,7 @@
+ 			has, body = false, data
+ 		}
+ 		if has {
+-			if _, err := parseFrontmatter(fm); err != nil {
++            if node, e := parseFrontmatter(fm); e == nil { for _, s := range list(get(node,"sources")) { if absent(get(s,"resource")) { add(rel,"missing resource") } } }; if _, err := parseFrontmatter(fm); err != nil {
+ 				add(rel, "frontmatter is not a YAML mapping: "+err.Error())
+ 			}
+ 		}

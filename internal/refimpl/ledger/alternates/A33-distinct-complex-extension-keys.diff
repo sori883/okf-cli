@@ -1,0 +1,16 @@
+# id: A33
+# section: §4,8.1
+# source: codex-review3
+# expect: pass
+# desc: distinct-complex-extension-keys
+--- checker.go
++++ checker.go
+@@ -165,7 +165,7 @@
+ 	if err != nil {
+ 		return err
+ 	}
+-	_, err = f.WriteString("---\ntype: " + quote(typ) + "\n---\n")
++	_, err = f.WriteString("---\ntype: " + quote(typ) + "\nx-map:\n  ? [a,b]\n  : first\n  ? [c,d]\n  : second\n---\n")
+ 	return errors.Join(err, f.Close())
+ }
+ 

@@ -1,0 +1,16 @@
+# id: R27
+# section: §6
+# source: codex-review3
+# expect: kill
+# desc: plus-path-decoded-as-space
+--- consumer.go
++++ consumer.go
+@@ -305,7 +305,7 @@
+ 		stack = strings.Split(dir, "/")
+ 	}
+ 	for _, seg := range strings.Split(ref, "/") {
+-		if dec, err := url.PathUnescape(seg); err == nil {
++		if dec, err := url.QueryUnescape(seg); err == nil {
+ 			seg = dec
+ 		}
+ 		switch seg {

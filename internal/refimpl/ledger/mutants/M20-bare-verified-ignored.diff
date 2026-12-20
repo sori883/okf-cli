@@ -1,0 +1,16 @@
+# id: M20
+# section: §5.2
+# source: codex
+# expect: kill
+# desc: bare-verified-ignored
+--- consumer.go
++++ consumer.go
+@@ -233,7 +233,7 @@
+ 		genAt, hasGen = t, true
+ 	}
+ 	tier := okfconformance.Unverified
+-	for _, ev := range list(get(fm, "verified")) {
++	if n := get(fm, "verified"); n != nil && n.Kind == yaml.MappingNode { return okfconformance.Unverified }; for _, ev := range list(get(fm, "verified")) {
+ 		by, ok1 := scalar(get(ev, "by"))
+ 		at, ok2 := parseTimestamp(get(ev, "at"))
+ 		if !ok1 || !ok2 {

@@ -1,0 +1,16 @@
+# id: M42
+# section: §8.1
+# source: codex
+# expect: kill
+# desc: reset-root-index-metadata
+--- checker.go
++++ checker.go
+@@ -179,7 +179,7 @@
+ 	fm := []byte("okf_version: \"0.3\"\n")
+ 	if data, ok := b.read("index.md"); ok {
+ 		if old, _, has, err := splitFrontmatter(data); has && err == nil {
+-			fm = old
++			_ = old
+ 		}
+ 	}
+ 	var sb strings.Builder

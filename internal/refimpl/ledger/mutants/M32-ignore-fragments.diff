@@ -1,0 +1,16 @@
+# id: M32
+# section: §6.1
+# source: codex
+# expect: kill
+# desc: ignore-fragments
+--- consumer.go
++++ consumer.go
+@@ -287,7 +287,7 @@
+ 	if uriScheme.MatchString(ref) {
+ 		return okfconformance.Resolution{Kind: okfconformance.ResolvedURL}
+ 	}
+-	ref, _, _ = strings.Cut(ref, "#")
++	// fragment retained in filename
+ 	ref, _, _ = strings.Cut(ref, "?")
+ 	if ref == "" {
+ 		return okfconformance.Resolution{Kind: okfconformance.ResolvedInBundle, Path: from}

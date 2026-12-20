@@ -1,0 +1,17 @@
+# id: N20
+# section: §11.2
+# source: claude
+# expect: kill
+# desc: type が空のパラメータを残す
+--- consumer.go
++++ consumer.go
+@@ -149,7 +149,8 @@
+ 	}
+ 	for _, p := range list(get(d.fm, "parameters")) {
+ 		name, ok1 := scalar(get(p, "name"))
+-		typ, ok2 := scalar(get(p, "type"))
++		typ, _ := scalar(get(p, "type"))
++		ok2 := get(p, "type") != nil
+ 		if !ok1 || !ok2 {
+ 			continue
+ 		}

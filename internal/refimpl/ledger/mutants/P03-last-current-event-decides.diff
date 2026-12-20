@@ -1,0 +1,17 @@
+# id: P03
+# section: §5.3
+# source: claude-review3
+# expect: kill
+# desc: last-current-event-decides
+--- consumer.go
++++ consumer.go
+@@ -263,7 +263,8 @@
+ 			continue
+ 		}
+ 		if strings.HasPrefix(by, "human:") {
+-			return okfconformance.HumanReviewed
++			tier = okfconformance.HumanReviewed
++			continue
+ 		}
+ 		tier = okfconformance.MachineConfirmed
+ 	}

@@ -1,0 +1,20 @@
+# id: A15
+# section: §6.4
+# source: claude
+# expect: pass
+# desc: 同じ辺を何度でも返す
+--- consumer.go
++++ consumer.go
+@@ -80,10 +80,8 @@
+ 				continue
+ 			}
+ 			e := okfconformance.Edge{From: conceptID(d.rel), To: conceptID(r.Path)}
+-			if !seen[e] {
+-				seen[e] = true
+-				snap.Edges = append(snap.Edges, e)
+-			}
++			seen[e] = true
++			snap.Edges = append(snap.Edges, e)
+ 		}
+ 	}
+ 	return snap, nil

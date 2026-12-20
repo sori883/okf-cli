@@ -1,0 +1,16 @@
+# id: P25
+# section: §5.1
+# source: claude-review3
+# expect: kill
+# desc: scope-descriptor-source-dropped
+--- consumer.go
++++ consumer.go
+@@ -135,7 +135,7 @@
+ 	}
+ 	for _, s := range list(get(d.fm, "sources")) {
+ 		res, ok := scalar(get(s, "resource"))
+-		if !ok {
++		if !ok || strings.Contains(res, " ") {
+ 			continue
+ 		}
+ 		id, _ := scalar(get(s, "id"))

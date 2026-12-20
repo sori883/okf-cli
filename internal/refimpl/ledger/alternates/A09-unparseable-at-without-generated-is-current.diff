@@ -1,0 +1,16 @@
+# id: A09
+# section: §5.3
+# source: claude
+# expect: pass
+# desc: generated がないとき、at が解釈できない事象も current とする(未定義のセル)
+--- consumer.go
++++ consumer.go
+@@ -242,7 +242,7 @@
+ 	for _, ev := range list(get(fm, "verified")) {
+ 		by, ok1 := scalar(get(ev, "by"))
+ 		at, ok2 := parseTimestamp(get(ev, "at"))
+-		if !ok1 || !ok2 {
++		if !ok1 || absent(get(ev, "at")) || (!ok2 && hasGen) {
+ 			continue
+ 		}
+ 		if hasGen && at.Before(genAt) {

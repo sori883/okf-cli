@@ -1,0 +1,16 @@
+# id: R52
+# section: §4
+# source: codex-review3
+# expect: kill
+# desc: duplicate-semantic-integer-keys-on-create
+--- checker.go
++++ checker.go
+@@ -165,7 +165,7 @@
+ 	if err != nil {
+ 		return err
+ 	}
+-	_, err = f.WriteString("---\ntype: " + quote(typ) + "\n---\n")
++	_, err = f.WriteString("---\ntype: " + quote(typ) + "\nx-map: {0x10: a, 16: b}\n---\n")
+ 	return errors.Join(err, f.Close())
+ }
+ 

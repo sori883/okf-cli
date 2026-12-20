@@ -1,0 +1,16 @@
+# id: R66
+# section: §4
+# source: codex-review3
+# expect: kill
+# desc: producer-duplicate-on-existing-extension-update
+--- checker.go
++++ checker.go
+@@ -135,7 +135,7 @@
+ 			start = m.Content[i].Line - 1
+ 		}
+ 	}
+-	if start >= 0 {
++	if start >= 0 && !strings.HasPrefix(key,"x-") {
+ 		lines = slices.Replace(lines, start, end, newLine)
+ 	} else {
+ 		lines = append(lines, newLine)

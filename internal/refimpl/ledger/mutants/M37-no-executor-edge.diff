@@ -1,0 +1,16 @@
+# id: M37
+# section: §6.2,6.4
+# source: codex
+# expect: kill
+# desc: no-executor-edge
+--- consumer.go
++++ consumer.go
+@@ -96,7 +96,7 @@
+ 		get(d.fm, "resource"),
+ 		get(d.fm, "superseded_by"),
+ 		get(d.fm, "computation"),
+-		get(get(d.fm, "executor"), "resource"),
++		
+ 		get(get(d.fm, "attester"), "resource"),
+ 	} {
+ 		if v, ok := scalar(n); ok {

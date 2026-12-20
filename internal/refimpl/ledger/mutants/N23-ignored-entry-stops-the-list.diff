@@ -1,0 +1,16 @@
+# id: N23
+# section: §11.2
+# source: claude
+# expect: kill
+# desc: REQUIRED のキーのないエントリで、残りのエントリを読むのをやめる
+--- consumer.go
++++ consumer.go
+@@ -130,7 +130,7 @@
+ 	for _, s := range list(get(d.fm, "sources")) {
+ 		res, ok := scalar(get(s, "resource"))
+ 		if !ok {
+-			continue
++			break
+ 		}
+ 		id, _ := scalar(get(s, "id"))
+ 		src := okfconformance.Source{ID: id, Resource: res}

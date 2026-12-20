@@ -1,0 +1,17 @@
+# id: N19
+# section: §11.2
+# source: claude
+# expect: kill
+# desc: by が null や空の事象を数える(by のキーがあればよい)
+--- consumer.go
++++ consumer.go
+@@ -240,7 +240,8 @@
+ 	}
+ 	tier := okfconformance.Unverified
+ 	for _, ev := range list(get(fm, "verified")) {
+-		by, ok1 := scalar(get(ev, "by"))
++		by, _ := scalar(get(ev, "by"))
++		ok1 := get(ev, "by") != nil
+ 		at, ok2 := parseTimestamp(get(ev, "at"))
+ 		if !ok1 || !ok2 {
+ 			continue

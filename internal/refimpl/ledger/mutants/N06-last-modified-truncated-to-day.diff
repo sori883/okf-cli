@@ -1,0 +1,16 @@
+# id: N06
+# section: §5
+# source: claude
+# expect: kill
+# desc: last_modified を日に切り捨てる
+--- consumer.go
++++ consumer.go
+@@ -143,7 +143,7 @@
+ 			src.UsageWindow = window(w)
+ 		}
+ 		if t, ok := parseTimestamp(get(s, "last_modified")); ok {
+-			src.LastModified = t.UTC()
++			src.LastModified = t.UTC().Truncate(24 * time.Hour)
+ 		}
+ 		c.Sources = append(c.Sources, src)
+ 	}

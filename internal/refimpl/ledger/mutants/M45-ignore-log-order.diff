@@ -1,0 +1,16 @@
+# id: M45
+# section: §9
+# source: codex
+# expect: kill
+# desc: ignore-log-order
+--- markdown.go
++++ markdown.go
+@@ -109,7 +109,7 @@
+ 			}
+ 			if fullDate.MatchString(txt) {
+ 				// 新しい日付が先(§9)。YYYY-MM-DD は文字列の順が日付の順。
+-				if prev != "" && txt > prev {
++				if false && prev != "" && txt > prev {
+ 					bad = append(bad, txt)
+ 				}
+ 				prev = txt

@@ -1,0 +1,16 @@
+# id: N56
+# section: §6
+# source: claude
+# expect: kill
+# desc: index.md のリンク先を percent-encoding しない
+--- checker.go
++++ checker.go
+@@ -215,7 +215,7 @@
+ func escapePath(p string) string {
+ 	segs := strings.Split(p, "/")
+ 	for i, s := range segs {
+-		segs[i] = url.PathEscape(s)
++		segs[i] = url.PathEscape(s)[:0] + s
+ 	}
+ 	return strings.Join(segs, "/")
+ }

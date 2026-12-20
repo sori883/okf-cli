@@ -1,0 +1,18 @@
+# id: N18
+# section: §11.2
+# source: claude
+# expect: kill
+# desc: resource が空文字列や null のエントリを残す
+--- consumer.go
++++ consumer.go
+@@ -128,8 +128,8 @@
+ 		}
+ 	}
+ 	for _, s := range list(get(d.fm, "sources")) {
+-		res, ok := scalar(get(s, "resource"))
+-		if !ok {
++		res, _ := scalar(get(s, "resource"))
++		if get(s, "resource") == nil {
+ 			continue
+ 		}
+ 		id, _ := scalar(get(s, "id"))

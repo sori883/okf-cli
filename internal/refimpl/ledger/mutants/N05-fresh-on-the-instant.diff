@@ -1,0 +1,16 @@
+# id: N05
+# section: §5.5
+# source: claude
+# expect: kill
+# desc: now == stale_after を fresh とする
+--- consumer.go
++++ consumer.go
+@@ -263,7 +263,7 @@
+ 		return true
+ 	}
+ 	t, ok := parseTimestamp(n)
+-	return ok && now.Before(t)
++	return ok && !now.After(t)
+ }
+ 
+ // findComputation は §10.3。

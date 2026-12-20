@@ -1,0 +1,16 @@
+# id: P01
+# section: §5.3
+# source: claude-review3
+# expect: kill
+# desc: event-equal-to-generated-not-current
+--- consumer.go
++++ consumer.go
+@@ -259,7 +259,7 @@
+ 		if !ok1 || !ok2 {
+ 			continue
+ 		}
+-		if hasGen && at.Before(genAt) {
++		if hasGen && !at.After(genAt) {
+ 			continue
+ 		}
+ 		if strings.HasPrefix(by, "human:") {

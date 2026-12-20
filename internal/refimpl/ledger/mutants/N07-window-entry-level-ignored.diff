@@ -1,0 +1,19 @@
+# id: N07
+# section: §5.1
+# source: claude
+# expect: kill
+# desc: エントリの usage_window を無視して最上位だけを使う
+--- consumer.go
++++ consumer.go
+@@ -136,10 +136,7 @@
+ 		src := okfconformance.Source{ID: id, Resource: res}
+ 		if n, ok := coreInt(get(s, "usage_count")); ok {
+ 			src.UsageCount = &n
+-			w := get(s, "usage_window")
+-			if absent(w) {
+-				w = get(d.fm, "usage_window")
+-			}
++			w := get(d.fm, "usage_window")
+ 			src.UsageWindow = window(w)
+ 		}
+ 		if t, ok := parseTimestamp(get(s, "last_modified")); ok {

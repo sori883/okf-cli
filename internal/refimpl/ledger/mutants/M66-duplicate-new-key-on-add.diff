@@ -1,0 +1,16 @@
+# id: M66
+# section: §4
+# source: codex
+# expect: kill
+# desc: duplicate-new-key-on-add
+--- checker.go
++++ checker.go
+@@ -138,7 +138,7 @@
+ 	if start >= 0 {
+ 		lines = slices.Replace(lines, start, end, newLine)
+ 	} else {
+-		lines = append(lines, newLine)
++		lines = append(lines, newLine, newLine)
+ 	}
+ 	return []byte("---\n" + strings.Join(lines, "") + "---\n" + string(body)), nil
+ }

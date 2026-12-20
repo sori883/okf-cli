@@ -1,0 +1,17 @@
+# id: P07
+# section: §5.4
+# source: claude-review3
+# expect: kill
+# desc: non-scalar-status-is-stable
+--- consumer.go
++++ consumer.go
+@@ -123,9 +123,6 @@
+ 		// 語彙外の値はそのまま保つ(§11.2 規則 4)。スカラーでない値は stable ではない(§5.4)。
+ 		if v, ok := scalar(st); ok {
+ 			c.Status = v
+-		} else {
+-			raw, _ := yaml.Marshal(st)
+-			c.Status = strings.TrimSpace(string(raw))
+ 		}
+ 	}
+ 	for _, t := range list(get(d.fm, "tags")) {

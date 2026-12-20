@@ -1,0 +1,16 @@
+# id: R28
+# section: §6
+# source: codex-review3
+# expect: kill
+# desc: double-percent-decode
+--- consumer.go
++++ consumer.go
+@@ -306,7 +306,7 @@
+ 	}
+ 	for _, seg := range strings.Split(ref, "/") {
+ 		if dec, err := url.PathUnescape(seg); err == nil {
+-			seg = dec
++			seg = dec; if twice, err := url.PathUnescape(seg); err == nil { seg = twice }
+ 		}
+ 		switch seg {
+ 		case "", ".":

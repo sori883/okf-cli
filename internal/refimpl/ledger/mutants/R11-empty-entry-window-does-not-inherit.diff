@@ -1,0 +1,16 @@
+# id: R11
+# section: §5.1,11.2
+# source: codex-review3
+# expect: kill
+# desc: empty-entry-window-does-not-inherit
+--- consumer.go
++++ consumer.go
+@@ -137,7 +137,7 @@
+ 		if n, ok := coreInt(get(s, "usage_count")); ok {
+ 			src.UsageCount = &n
+ 			w := get(s, "usage_window")
+-			if absent(w) {
++			if w == nil {
+ 				w = get(d.fm, "usage_window")
+ 			}
+ 			src.UsageWindow = window(w)

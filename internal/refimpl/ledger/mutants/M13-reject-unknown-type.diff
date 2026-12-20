@@ -1,0 +1,18 @@
+# id: M13
+# section: §4.1,11.2
+# source: codex
+# expect: kill
+# desc: reject-unknown-type
+--- consumer.go
++++ consumer.go
+@@ -48,8 +48,8 @@
+ 	if isReserved(d.rel) || d.fm == nil {
+ 		return false
+ 	}
+-	_, ok := scalar(get(d.fm, "type"))
+-	return ok
++	typ, ok := scalar(get(d.fm, "type"))
++    return ok && (typ == "Reference" || typ == "Metric" || typ == "Attested Computation" || typ == "BigQuery Table")
+ }
+ 
+ func conceptID(rel string) string { return strings.TrimSuffix(rel, ".md") }

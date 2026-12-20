@@ -1,0 +1,17 @@
+# id: A37
+# section: §4,8.1
+# source: codex-review3
+# expect: pass
+# skip-should: true
+# desc: valid-block-quoted-version — SHOULD NOT re-serialize(A37 は SHOULD quote)に当たるので MUST だけで流す
+--- checker.go
++++ checker.go
+@@ -176,7 +176,7 @@
+ 	if err != nil {
+ 		return err
+ 	}
+-	fm := []byte("okf_version: \"0.3\"\n")
++	fm := []byte("okf_version: !!str 0.3\n")
+ 	if data, ok := b.read("index.md"); ok {
+ 		if old, _, has, err := splitFrontmatter(data); has && err == nil {
+ 			fm = old

@@ -1,0 +1,16 @@
+# id: R03
+# section: §3.2
+# source: codex-review3
+# expect: kill
+# desc: skip-empty-body
+--- consumer.go
++++ consumer.go
+@@ -45,7 +45,7 @@
+ 
+ // isConcept は §3.2 規則 1。
+ func (d doc) isConcept() bool {
+-	if isReserved(d.rel) || d.fm == nil {
++	if isReserved(d.rel) || d.fm == nil || len(d.body) == 0 {
+ 		return false
+ 	}
+ 	_, ok := scalar(get(d.fm, "type"))

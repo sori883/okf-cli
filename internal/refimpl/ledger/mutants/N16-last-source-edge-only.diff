@@ -1,0 +1,18 @@
+# id: N16
+# section: §6.4
+# source: claude
+# expect: kill
+# desc: sources の最後のエントリだけを辺にする
+--- consumer.go
++++ consumer.go
+@@ -103,8 +103,8 @@
+ 			out = append(out, v)
+ 		}
+ 	}
+-	for _, s := range list(get(d.fm, "sources")) {
+-		if v, ok := scalar(get(s, "resource")); ok {
++	if ss := list(get(d.fm, "sources")); len(ss) > 0 {
++		if v, ok := scalar(get(ss[len(ss)-1], "resource")); ok {
+ 			out = append(out, v)
+ 		}
+ 	}

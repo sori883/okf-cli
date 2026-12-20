@@ -1,0 +1,16 @@
+# id: R38
+# section: §4,10.2
+# source: codex-review3
+# expect: kill
+# desc: parameter-required-uppercase-false
+--- consumer.go
++++ consumer.go
+@@ -156,7 +156,7 @@
+ 		req := get(p, "required")
+ 		c.Parameters = append(c.Parameters, okfconformance.Parameter{
+ 			Name: name, Type: typ,
+-			Required: req != nil && req.Tag == "!!bool" && strings.EqualFold(req.Value, "true"),
++			Required: req != nil && req.Tag == "!!bool" && req.Value == "true",
+ 		})
+ 	}
+ 	c.Computation = findComputation(b, d)

@@ -1,0 +1,16 @@
+# id: R26
+# section: §5.5
+# source: codex-review3
+# expect: kill
+# desc: staleness-always-stale-after-first-day
+--- consumer.go
++++ consumer.go
+@@ -263,7 +263,7 @@
+ 		return true
+ 	}
+ 	t, ok := parseTimestamp(n)
+-	return ok && now.Before(t)
++	return ok && now.Before(t) && !now.Before(t.Add(-24*time.Hour))
+ }
+ 
+ // findComputation は §10.3。

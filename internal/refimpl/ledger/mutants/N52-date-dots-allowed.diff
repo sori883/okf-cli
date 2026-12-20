@@ -1,0 +1,16 @@
+# id: N52
+# section: §9
+# source: claude
+# expect: kill
+# desc: ドット区切りの日付を見逃す
+--- markdown.go
++++ markdown.go
+@@ -15,7 +15,7 @@
+ 	fullDate   = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}$`)
+ 	dateTime   = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}[Tt]\d{2}:\d{2}:\d{2}(\.\d+)?(?:[Zz]|([+-]\d{2}:\d{2}))$`)
+ 	uriScheme  = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9+.\-]*:`)
+-	dateLike   = regexp.MustCompile(`^(?:[0-9]{4}[-/.][0-9]{1,2}[-/.][0-9]{1,2}|[0-9]{1,2}[-/.][0-9]{1,2}[-/.][0-9]{4}|[0-9]{2}[-/][0-9]{2}[-/][0-9]{2})$`)
++	dateLike   = regexp.MustCompile(`^(?:[0-9]{4}[-/][0-9]{1,2}[-/][0-9]{1,2}|[0-9]{1,2}[-/][0-9]{1,2}[-/][0-9]{4}|[0-9]{2}[-/][0-9]{2}[-/][0-9]{2})$`)
+ 	mdPipeline = goldmark.New(goldmark.WithExtensions(extension.Table, extension.Footnote))
+ )
+ 

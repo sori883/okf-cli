@@ -1,0 +1,16 @@
+# id: M44
+# section: §9
+# source: codex
+# expect: kill
+# desc: allow-log-frontmatter
+--- checker.go
++++ checker.go
+@@ -40,7 +40,7 @@
+ 		}
+ 		switch base := path.Base(rel); {
+ 		case base == "log.md":
+-			if has {
++			if false && has {
+ 				add(rel, "log.md has frontmatter")
+ 			}
+ 			for _, h := range badLogHeadings(body) {

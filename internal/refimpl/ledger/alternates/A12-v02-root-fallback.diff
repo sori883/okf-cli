@@ -1,0 +1,44 @@
+# id: A12
+# section: §12.1
+# source: claude
+# expect: pass
+# desc: okf_version が 0.2 以下か宣言なしなら、ファイルから解決できないパスをバンドルルートから解決する(MAY)
+--- consumer.go
++++ consumer.go
+@@ -76,6 +76,11 @@
+ 		snap.Concepts[conceptID(d.rel)] = readConcept(b, d, now)
+ 		for _, ref := range refs(d) {
+ 			r := resolve(d.rel, ref)
++			if r.Kind == okfconformance.ResolvedInBundle && !isConceptPath[r.Path] && !strings.HasPrefix(ref, "/") && legacy(b) {
++				if rr := resolve("index.md", ref); rr.Kind == okfconformance.ResolvedInBundle && isConceptPath[rr.Path] {
++					r = rr
++				}
++			}
+ 			if r.Kind != okfconformance.ResolvedInBundle || !isConceptPath[r.Path] {
+ 				continue
+ 			}
+@@ -87,6 +92,24 @@
+ 		}
+ 	}
+ 	return snap, nil
++}
++
++// legacy は §12.1 のフォールバックを使ってよいバンドル(okf_version が 0.2 以下か、宣言なし)。
++func legacy(b *bundle) bool {
++	data, ok := b.read("index.md")
++	if !ok {
++		return true
++	}
++	fm, _, has, err := splitFrontmatter(data)
++	if !has || err != nil {
++		return true
++	}
++	m, err := parseFrontmatter(fm)
++	if err != nil {
++		return true
++	}
++	v, ok := scalar(get(m, "okf_version"))
++	return !ok || v == "0.1" || v == "0.2"
+ }
+ 
+ // refs は概念のリンク先とパスフィールドの値(§6.4)。

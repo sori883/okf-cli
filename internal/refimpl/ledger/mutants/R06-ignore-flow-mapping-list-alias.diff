@@ -1,0 +1,16 @@
+# id: R06
+# section: §4,11.2
+# source: codex-review3
+# expect: kill
+# desc: ignore-flow-mapping-list-alias
+--- bundle.go
++++ bundle.go
+@@ -178,7 +178,7 @@
+ 	if n.Kind == yaml.SequenceNode {
+ 		out := make([]*yaml.Node, len(n.Content))
+ 		for i, c := range n.Content {
+-			out[i] = deref(c)
++			out[i] = c
+ 		}
+ 		return out
+ 	}
