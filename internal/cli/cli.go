@@ -2,10 +2,17 @@
 package cli
 
 import (
+	"encoding/json"
+	"errors"
+	"fmt"
 	"io"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/spf13/cobra"
+
+	"github.com/sori883/okf-cli/internal/okf"
 )
 
 // Env はプロセスから受け取るもの。テストはこれを差し替えて、同じプロセスの中でコマンドを流す。
@@ -17,17 +24,137 @@ type Env struct {
 	Stderr  io.Writer
 }
 
+// errResultBad は「調べた結果が悪い」(check の違反など)。終了コード 1 にする(設計 2.4)。
+var errResultBad = errors.New("result is bad")
+
+// globals は永続フラグの値。値の検査はフラグを読むときに済ませる(設計 3.1)。
+type globals struct {
+	root   string
+	format formatValue
+	now    timeValue
+}
+
 // Run は args(プログラム名を除く)を実行し、終了コードを返す。os.Exit は呼ばない。
 func Run(args []string, env Env) int {
-	return 0 // not implemented
+	if args == nil {
+		args = []string{} // cobra は nil の args を os.Args[1:] と読み替える
+	}
+
+	cmd := newRootCmd(env)
+	cmd.SetArgs(args)
+
+	err := cmd.Execute()
+	if err != nil && !errors.Is(err, errResultBad) {
+		// 標準エラーは 1 つの error に 1 行(設計 2.4)。制御文字があれば引用する(D61)。
+		msg := err.Error()
+		if hasControl(msg) {
+			msg = strconv.Quote(msg)
+		}
+
+		_, _ = fmt.Fprintf(env.Stderr, "okf: %s\n", msg)
+	}
+
+	return exitCode(err)
 }
 
 // newRootCmd は永続フラグ(--root、--format、--now)を持つルートのコマンドを作る。
 func newRootCmd(env Env) *cobra.Command {
-	panic("not implemented")
+	g := globals{format: formatText}
+
+	root := &cobra.Command{
+		Use:   "okf",
+		Short: "Read, check, and write Open Knowledge Format v0.3 bundles",
+		// 文は Run が "okf: " を付けて 1 行で出す。
+		SilenceErrors:      true,
+		SilenceUsage:       true,
+		DisableSuggestions: true,
+		CompletionOptions:  cobra.CompletionOptions{DisableDefaultCmd: true},
+	}
+	root.SetOut(env.Stdout)
+	root.SetErr(env.Stderr)
+
+	f := root.PersistentFlags()
+	f.StringVar(&g.root, "root", "", "bundle root `DIR` (default: the nearest ancestor with an index.md that has frontmatter)")
+	f.Var(&g.format, "format", "output `format`: text or json")
+	f.Var(&g.now, "now", "current `time`, an RFC 3339 date-time or date (default: the system clock)")
+	// 既定の表示を空にするため、Env.Now はフラグを登録した後に入れる。
+	g.now = timeValue(env.Now)
+
+	root.AddCommand(newVersionCmd(env.Version, &g))
+
+	return root
 }
 
 // exitCode は error を終了コードにする(nil は 0、errResultBad は 1、ほかは 2)。
 func exitCode(err error) int {
-	panic("not implemented")
+	switch {
+	case err == nil:
+		return 0
+	case errors.Is(err, errResultBad):
+		return 1
+	default:
+		return 2
+	}
+}
+
+// formatValue は --format の値。コマンドが受けない値は、フラグを読むときに断る(設計 3.1)。
+type formatValue string
+
+const (
+	formatText formatValue = "text"
+	formatJSON formatValue = "json"
+)
+
+func (v *formatValue) String() string { return string(*v) }
+
+func (v *formatValue) Set(s string) error {
+	switch f := formatValue(s); f {
+	case formatText, formatJSON:
+		*v = f
+
+		return nil
+	default:
+		return errors.New("want text or json")
+	}
+}
+
+func (*formatValue) Type() string { return "format" }
+
+// timeValue は --now の値。okf.ParseTimestamp の 2 つの形だけを受ける(D24)。
+type timeValue time.Time
+
+func (v *timeValue) String() string {
+	t := time.Time(*v)
+	if t.IsZero() {
+		return ""
+	}
+
+	return t.Format(time.RFC3339Nano)
+}
+
+func (v *timeValue) Set(s string) error {
+	t, err := okf.ParseTimestamp(s)
+	if err != nil {
+		return err
+	}
+
+	*v = timeValue(t)
+
+	return nil
+}
+
+func (*timeValue) Type() string { return "time" }
+
+// hasControl は s が制御文字(U+0000〜U+001F、U+007F)を含むとき true(D61)。
+func hasControl(s string) bool {
+	return strings.ContainsFunc(s, func(r rune) bool { return r < 0x20 || r == 0x7f })
+}
+
+// writeJSON は v を 1 つの JSON のオブジェクトとして出す(設計 3.1)。
+func writeJSON(w io.Writer, v any) error {
+	enc := json.NewEncoder(w)
+	enc.SetIndent("", "  ")
+	enc.SetEscapeHTML(false)
+
+	return enc.Encode(v)
 }
