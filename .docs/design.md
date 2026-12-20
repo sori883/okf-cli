@@ -221,7 +221,9 @@ type Computation struct {
 // 条件は type、runtime、attester.resource、computation の 4 つ。executor は問わない(§10.2 で Optional)。
 type Attestation struct {
 	Attestable bool
-	Missing    []string // そろっていない条件。下の定数を、この順で。Attestable なら空
+	// そろっていない条件。type が Attested Computation でなければ、ほかの条件は当てはまらないので [type] だけ。
+	// type が合っていれば、そろっていない条件をすべて、下の定数の順で。Attestable なら空
+	Missing []string
 }
 
 const (

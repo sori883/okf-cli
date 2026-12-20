@@ -71,7 +71,7 @@ func headingText(h *ast.Heading, src []byte) string {
 
 	w := bufio.NewWriter(&b)
 
-	for n := h.FirstChild(); n != nil; n = nextInline(n, h) {
+	for n := h.FirstChild(); n != nil; n = nextNode(n, h) {
 		switch n := n.(type) {
 		case *ast.Text:
 			if n.IsRaw() { // コードスパンの中身はそのまま
@@ -93,13 +93,18 @@ func headingText(h *ast.Heading, src []byte) string {
 	return strings.TrimSpace(html.UnescapeString(b.String()))
 }
 
-// nextInline は top の子孫を前順にたどったときの n の次で、なければ nil。強調を深く入れ子にした
-// 見出しでもスタックを使い切らないよう、再帰しない。
-func nextInline(n, top ast.Node) ast.Node {
+// nextNode は top の子孫を前順にたどったときの n の次で、なければ nil。深く入れ子にした
+// Markdown でもスタックを使い切らないよう、再帰しない。
+func nextNode(n, top ast.Node) ast.Node {
 	if c := n.FirstChild(); c != nil {
 		return c
 	}
 
+	return nextSkipping(n, top)
+}
+
+// nextSkipping は n の子孫を飛ばした、前順の次で、なければ nil。
+func nextSkipping(n, top ast.Node) ast.Node {
 	for ; n != top; n = n.Parent() {
 		if s := n.NextSibling(); s != nil {
 			return s
