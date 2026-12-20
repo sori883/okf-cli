@@ -1,6 +1,10 @@
 package okf
 
-import "errors"
+import (
+	"errors"
+	"fmt"
+	"strings"
+)
 
 // ReadError は読めなかったファイルの一覧(決定 D03)。
 type ReadError struct {
@@ -13,11 +17,25 @@ type FileError struct {
 	Err  error
 }
 
-// Error は読めなかったファイルを並べた文を返す。
-func (e *ReadError) Error() string { panic("not implemented") }
+// Error は読めなかったファイルを 1 行に 1 つ並べた文を返す。
+func (e *ReadError) Error() string {
+	lines := make([]string, len(e.Files))
+	for i, f := range e.Files {
+		lines[i] = fmt.Sprintf("cannot read %s: %v", f.Path, f.Err)
+	}
+
+	return strings.Join(lines, "\n")
+}
 
 // Unwrap は各ファイルの error を返す。
-func (e *ReadError) Unwrap() []error { panic("not implemented") }
+func (e *ReadError) Unwrap() []error {
+	errs := make([]error, len(e.Files))
+	for i, f := range e.Files {
+		errs[i] = f.Err
+	}
+
+	return errs
+}
 
 // 番兵の error(設計 2.2)。テストは文ではなく errors.Is で確かめる。
 var (

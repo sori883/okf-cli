@@ -29,7 +29,7 @@ var errResultBad = errors.New("result is bad")
 
 // globals は永続フラグの値。値の検査はフラグを読むときに済ませる(設計 3.1)。
 type globals struct {
-	root   string
+	root   rootValue
 	format formatValue
 	now    timeValue
 }
@@ -45,16 +45,28 @@ func Run(args []string, env Env) int {
 
 	err := cmd.Execute()
 	if err != nil && !errors.Is(err, errResultBad) {
-		// 標準エラーは 1 つの error に 1 行(設計 2.4)。制御文字があれば引用する(D61)。
-		msg := err.Error()
-		if hasControl(msg) {
-			msg = strconv.Quote(msg)
+		for _, line := range errorLines(err) {
+			_, _ = fmt.Fprintf(env.Stderr, "okf: %s\n", line)
 		}
-
-		_, _ = fmt.Fprintf(env.Stderr, "okf: %s\n", msg)
 	}
 
 	return exitCode(err)
+}
+
+// errorLines は標準エラーに出す行(設計 2.4)。1 つの error に 1 行で、*okf.ReadError だけは
+// 読めなかったファイルごとに 1 行。制御文字があれば引用する(D61)。
+func errorLines(err error) []string {
+	re, ok := errors.AsType[*okf.ReadError](err)
+	if !ok {
+		return []string{quoteControl(err.Error())}
+	}
+
+	lines := make([]string, len(re.Files))
+	for i, f := range re.Files {
+		lines[i] = fmt.Sprintf("cannot read %s: %s", quoteControl(f.Path), quoteControl(f.Err.Error()))
+	}
+
+	return lines
 }
 
 // newRootCmd は永続フラグ(--root、--format、--now)を持つルートのコマンドを作る。
@@ -74,14 +86,14 @@ func newRootCmd(env Env) *cobra.Command {
 	root.SetErr(env.Stderr)
 
 	f := root.PersistentFlags()
-	f.StringVar(&g.root, "root", "", "bundle root `DIR` (default: the nearest ancestor with an index.md that has frontmatter)")
+	f.Var(&g.root, "root", "bundle root `DIR` (default: the nearest ancestor with an index.md that has frontmatter)")
 	f.Var(&g.format, "format", "output `format`: text or json")
 	f.Var(&g.now, "now", "current `time`, an RFC 3339 date-time or date (default: the system clock)")
 	// 既定の表示を空にするため、Env.Now はフラグを登録した後に入れる。
 	g.now = timeValue(env.Now)
 
 	root.AddCommand(newVersionCmd(env.Version, &g))
-	root.AddCommand(newCheckCmd())
+	root.AddCommand(newCheckCmd(env.Dir, &g))
 
 	return root
 }
@@ -97,6 +109,23 @@ func exitCode(err error) int {
 		return 2
 	}
 }
+
+// rootValue は --root の値。空の値でも「渡した」ことを残す。渡したかどうかで、ルートを探すか、
+// 位置引数とぶつかるかが決まる(設計 3.1)。
+type rootValue struct {
+	dir string
+	set bool
+}
+
+func (v *rootValue) String() string { return v.dir }
+
+func (v *rootValue) Set(s string) error {
+	v.dir, v.set = s, true
+
+	return nil
+}
+
+func (*rootValue) Type() string { return "string" }
 
 // formatValue は --format の値。コマンドが受けない値は、フラグを読むときに断る(設計 3.1)。
 type formatValue string
@@ -146,9 +175,14 @@ func (v *timeValue) Set(s string) error {
 
 func (*timeValue) Type() string { return "time" }
 
-// hasControl は s が制御文字(U+0000〜U+001F、U+007F)を含むとき true(D61)。
-func hasControl(s string) bool {
-	return strings.ContainsFunc(s, func(r rune) bool { return r < 0x20 || r == 0x7f })
+// quoteControl は s が制御文字(U+0000〜U+001F、U+007F)を含むとき、s を Go の %q で引用する(D61)。
+// テキストの出力の 1 行が 1 つのものに対応することを保つ。
+func quoteControl(s string) string {
+	if strings.ContainsFunc(s, func(r rune) bool { return r < 0x20 || r == 0x7f }) {
+		return strconv.Quote(s)
+	}
+
+	return s
 }
 
 // writeJSON は v を 1 つの JSON のオブジェクトとして出す(設計 3.1)。

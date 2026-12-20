@@ -26,7 +26,20 @@ const (
 )
 
 // Severity はコードの重さを返す。
-func (c Code) Severity() Severity { panic("not implemented") }
+func (c Code) Severity() Severity { return severities[c] }
+
+// severities はコードごとの重さの表(設計 2.3)。
+var severities = map[Code]Severity{
+	CodeInvalidFrontmatter:  Violation,
+	CodeDuplicateKey:        Violation,
+	CodeReservedFrontmatter: Violation,
+	CodeLogDateFormat:       Violation,
+	CodeLogDateOrder:        Violation,
+	CodeNotAConcept:         Warning,
+	CodeMissingRequiredKey:  Warning,
+	CodeMalformedValue:      Warning,
+	CodeUnknownValue:        Warning,
+}
 
 // Diagnostic は診断 1 つ。
 type Diagnostic struct {
