@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OKF CLI Plan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@700&family=M+PLUS+Rounded+1c:wght@400;500;700&display=swap">
+<style>
+  :root {
+    --background: #faf8f2; --foreground: #39384e; --foreground-secondary: #6d697c;
+    --surface: #fffdf8; --border: #d8d1d9; --accent: #b34350; --coral: #ef827f;
+    --lavender: #e6e0f0; --pink: #f8dfe3; --mint: #e0ece6; --blue: #e1edf2;
+  }
+  * { box-sizing: border-box; }
+  html { color-scheme: light; }
+  body {
+    margin: 0; background: var(--background); color: var(--foreground);
+    font-family: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", sans-serif;
+    line-height: 1.8; -webkit-font-smoothing: antialiased;
+  }
+  ::selection { background: #f6b4ae; color: #39384e; }
+  a { color: var(--accent); text-underline-offset: 3px; }
+  a:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+  main { max-width: 800px; margin: 0 auto; padding: 36px clamp(22px, 5vw, 80px) 80px; }
+
+  .page-title {
+    font-family: "Fredoka", "M PLUS Rounded 1c", sans-serif; font-weight: 700;
+    font-size: clamp(36px, 6vw, 64px); letter-spacing: -0.015em; line-height: 1.2; margin: 16px 0 8px;
+  }
+  .coral-dot { color: var(--coral); }
+  .meta { color: var(--foreground-secondary); font-size: 13px; margin: 0 0 40px; }
+
+  h2 {
+    font-size: clamp(20px, 3vw, 26px); line-height: 1.4; margin: 56px 0 16px;
+    padding-bottom: 8px; border-bottom: 1px solid var(--border);
+  }
+  h3 { font-size: 18px; margin: 32px 0 8px; }
+  p, ul, ol { margin: 0 0 16px; }
+  li { margin-bottom: 4px; }
+  strong { color: var(--accent); }
+
+  .lead { font-size: 20px; font-weight: 700; line-height: 1.6; margin: 0 0 24px; }
+  .lead em { font-style: normal; color: var(--accent); }
+
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin: 0 0 24px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 20px 22px; }
+  .card .label { display: block; font-size: 13px; color: var(--foreground-secondary); margin-bottom: 4px; }
+  .card strong { display: block; color: var(--foreground); font-size: 18px; line-height: 1.5; }
+  .card.hot { background: var(--pink); border-color: transparent; }
+
+  .note { background: var(--lavender); border-radius: 16px; padding: 16px 20px; margin: 0 0 24px; }
+  .note.tip { background: var(--mint); }
+  .note.info { background: var(--blue); }
+  .note > :last-child { margin-bottom: 0; }
+
+  .table-wrap { overflow-x: auto; margin: 0 0 24px; }
+  table { border-collapse: collapse; width: 100%; font-size: 15px; }
+  th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { background: var(--lavender); font-weight: 700; }
+  th:first-child { border-top-left-radius: 12px; }
+  th:last-child { border-top-right-radius: 12px; }
+
+  code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.9em; background: var(--lavender); border-radius: 6px; padding: 1px 6px; }
+  pre { background: var(--foreground); color: var(--background); border-radius: 16px; padding: 18px 20px; overflow-x: auto; line-height: 1.6; margin: 0 0 24px; }
+  pre code { background: none; padding: 0; color: inherit; }
+
+  .pill { display: inline-block; font-size: 12px; font-weight: 700; background: var(--pink); color: var(--accent); border-radius: 999px; padding: 2px 10px; vertical-align: middle; }
+
+  figure { margin: 0 0 24px; }
+  figure img { max-width: 100%; height: auto; border-radius: 16px; border: 1px solid var(--border); }
+  figcaption { color: var(--foreground-secondary); font-size: 13px; margin-top: 6px; }
+
+  td code { white-space: nowrap; }
+  td:nth-child(2) { min-width: 260px; }
+  th, td:first-child { white-space: nowrap; }
+  td:nth-child(n+3) { min-width: 140px; }
+</style>
+</head>
+<body>
+<main>
+<h1 class="page-title">OKF CLI Plan<span class="coral-dot">.</span></h1>
+<p class="meta">2026/12/21</p>
+
+<p class="lead"><code>okf</code> は、OKF v0.3 のバンドルを<em>調べる・読む・書く</em>ための CLI にする。仕様どおりかは<em>適合スイート</em>で、道具としての出来は<em>アプリのテスト</em>で確かめる。</p>
+
+<h2>決まったこと</h2>
+<ul>
+  <li>コマンドの枠組みは <code>cobra</code>。</li>
+  <li>最初の公開は <code>v0.1.0</code>。調べる・読む・書くの全部を入れる。</li>
+  <li>適合スイート（<code>okfconformance/</code>）は変えない。実装がスイートに合わせる。</li>
+  <li>スイートとは別に、アプリのテストを書く。</li>
+</ul>
+
+<h2>作るもの</h2>
+<p>コマンドは3つのまとまりに分ける。どれも、いまあるスイート（<code>okfconformance</code>）の層に対応させている。</p>
+
+<div class="cards">
+  <div class="card hot"><span class="label">調べる（層 A・C）</span><strong>okf check</strong>バンドルが仕様に適合しているかを判定し、警告も出す。CI で使う入口。</div>
+  <div class="card"><span class="label">読む（層 B・B2）</span><strong>okf list / show / graph</strong>概念の一覧、信頼のティア、鮮度、リンクの関係を見る。</div>
+  <div class="card"><span class="label">書く（層 D）</span><strong>okf init / new / set / index</strong>バンドルと概念を作り、frontmatter と <code>index.md</code> を更新する。</div>
+</div>
+
+<h3>調べる</h3>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>コマンド</th><th>すること</th><th>仕様</th></tr></thead>
+  <tbody>
+    <tr><td><code>okf check [dir]</code></td><td>frontmatter が YAML のマッピングか、<code>index.md</code> と <code>log.md</code> が決まりに合うかを確かめる。違反はファイルごとに出す。適合なら終了コード 0、不適合なら 1。</td><td>§11.1</td></tr>
+    <tr><td><code>okf check --strict</code></td><td>警告（<code>type</code> のない <code>.md</code>、REQUIRED のキーが欠けたエントリ、解釈できない <code>stale_after</code>）があっても 1 で終わる。指定しなければ、警告は表示するだけ。</td><td>§3.2、§11.2</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h3>読む</h3>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>コマンド</th><th>すること</th><th>仕様</th></tr></thead>
+  <tbody>
+    <tr><td><code>okf list</code></td><td>概念を1行ずつ出す。ID、<code>type</code>、<code>status</code>、信頼のティア、鮮度、attest できるか。<code>--type</code>、<code>--tag</code>、<code>--status</code>、<code>--tier</code>、<code>--stale</code> で絞る。</td><td>§3.2、§5</td></tr>
+    <tr><td><code>okf list --current</code></td><td>現在の知識だけに絞る。<code>deprecated</code> と語彙外の <code>status</code> を除き、<code>superseded_by</code> があれば置き換え先を示す。</td><td>§5.4</td></tr>
+    <tr><td><code>okf show &lt;id&gt;</code></td><td>概念1つの詳細。frontmatter の値、計算したティアと鮮度、<code>sources</code> と信頼性のシグナル、出ていくリンクと入ってくるリンク。古い確認の事象は「最後の変更より前」と分けて出す。</td><td>§5、§6</td></tr>
+    <tr><td><code>okf show &lt;id&gt; --computation</code></td><td>Attested Computation の契約（<code>runtime</code>、<code>parameters</code>、<code>executor</code>、<code>attester</code>）と、computation の本体を出す。</td><td>§10</td></tr>
+    <tr><td><code>okf graph</code></td><td>バンドルグラフの辺を出す。リンクとパスフィールドの両方。<code>--format dot</code> や <code>mermaid</code> で図にできる。</td><td>§6.4</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h3>書く</h3>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>コマンド</th><th>すること</th><th>仕様</th></tr></thead>
+  <tbody>
+    <tr><td><code>okf init [dir]</code></td><td>バンドルルートに、<code>okf_version: "0.3"</code> を持つ <code>index.md</code> を作る。</td><td>§8.1</td></tr>
+    <tr><td><code>okf new &lt;id&gt; --type T</code></td><td>概念のファイルを作る。予約ファイル名（<code>index.md</code>、<code>log.md</code>）は断る。<code>generated</code> を付けるための <code>--by</code> も受ける。</td><td>§3.1、§4</td></tr>
+    <tr><td><code>okf set &lt;id&gt; key value</code></td><td>frontmatter のキーを1つ設定する。変えていない行は1バイトも書き直さず、知らないキーも残す。</td><td>§4、§4.1</td></tr>
+    <tr><td><code>okf index</code></td><td>各ディレクトリの <code>index.md</code> を作り直す。ルートの <code>index.md</code> の frontmatter は保つ。<code>--check</code> は、作り直すと差分が出るかだけを見る（CI 用）。</td><td>§8</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h3>どのコマンドにも共通のこと</h3>
+<ul>
+  <li><strong>バンドルルートの見つけ方。</strong> <code>--root</code> で指定する。なければ、いまのディレクトリから上にたどり、frontmatter のある <code>index.md</code> を探す。見つからなければ、いまのディレクトリをルートにする。</li>
+  <li><strong>出力。</strong> 人が読む表が既定。<code>--format json</code> で機械向けに切り替える。エージェントやスクリプトから使うことを考えて、JSON の形は最初から決めておく。</li>
+  <li><strong>現在時刻。</strong> 鮮度の判定には <code>--now</code> を渡せる。中核のライブラリは <code>time.Now()</code> を呼ばず、時刻は CLI の層から渡す。テストの結果が日付で変わらなくなる。</li>
+  <li><strong>終了コード。</strong> 0 は成功、1 は不適合など「調べた結果が悪い」、2 は引数の誤りや I/O の失敗。</li>
+  <li><strong>安全。</strong> バンドルルートの外は読まない。外へ出るシンボリックリンクもたどらない。</li>
+</ul>
+
+<h2>最初は作らないもの</h2>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>もの</th><th>理由</th></tr></thead>
+  <tbody>
+    <tr><td>executor や attester の実行</td><td>仕様が「OKF 自体は何も実行しない」としていて、レシートや判定の形式も先送りにしている（§12.2）。CLI は契約と computation を見せるところまで。</td></tr>
+    <tr><td><code>okf verify</code>、<code>okf deprecate</code>、<code>okf log</code></td><td>便利だが、<code>v0.1.0</code> には入れない。<code>set</code> の仕組み（バイトを保って書き換える）の上に作れるので、公開のあとに足す。スイートは変えないので、足すときはアプリのテストで確かめる。</td></tr>
+    <tr><td>検索、サーバー、MCP</td><td>仕様の範囲の外（§1 の Non-goals）。<code>list --format json</code> があれば、外の道具で代用できる。</td></tr>
+    <tr><td>v0.2 以前の互換の読み方</td><td>どれも MAY。必要になってから足す。</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2>つくり</h2>
+<pre><code>cmd/okf/            main。組み立てるだけ
+internal/cli/       コマンドの定義、引数、出力の整形
+internal/okf/       中核。走査、frontmatter、時刻、解決、グラフ、信頼、書き込み
+okfconformance/     適合スイート（変えない）
+internal/refimpl/   スイート用の参照実装（import しない、手本にしない）</code></pre>
+<ul>
+  <li>規則はすべて <code>internal/okf</code> に置く。CLI の層は、引数を読んで中核を呼び、結果を表示するだけにする。スイートは中核にアダプタをかぶせて流す。</li>
+  <li>依存は、すでに <code>go.mod</code> にある <code>goldmark</code>（Markdown）と <code>yaml/v3</code> を使う。コマンドの枠組みは <code>cobra</code> を足す案をすすめる。サブコマンドが8つあり、補完とヘルプを自前で書かずに済む。</li>
+  <li>いちばん難しいのは <code>okf set</code>。YAML を読んで書き出すと、引用符やコメントや並びが変わってしまう。値の位置（行と列）を YAML のノードから取り、元のバイト列のその範囲だけを置き換える作りにする。</li>
+</ul>
+
+<h2>テストは2本立て</h2>
+<p>スイートは「仕様に明文で書かれていて、機械的に判定できること」だけを見る。CLI として使えるかどうかは、ほとんどがその外にある。だからアプリのテストは必要で、役割をはっきり分けて持つのがよい。</p>
+
+<div class="cards">
+  <div class="card"><span class="label">適合スイート（いまあるもの）</span><strong>仕様どおりか</strong>相手は中核のライブラリ。アダプタ越しに流す。中身は変えない。</div>
+  <div class="card hot"><span class="label">アプリのテスト（これから書く）</span><strong>道具として正しいか</strong>相手は中核の細部と CLI。仕様が決めていないことと、自分で決めたことを確かめる。</div>
+</div>
+
+<h3>アプリのテストで見るもの</h3>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>種類</th><th>見ること</th><th>例</th></tr></thead>
+  <tbody>
+    <tr><td>仕様が決めていない挙動</td><td>スイートの README に「仕様が結果を定めていないので作らないセル」の表がある。実装はどれかに決めないと動かないので、決めた結果を表にして、テストで固定する。</td><td><code>generated.at</code> が解釈できないときのティア、<code>HUMAN:</code> の扱い、<code>/../x</code> の解決、文字列でない <code>type</code></td></tr>
+    <tr><td>失敗のしかた</td><td>スイートは「拒否しないこと」を見るが、壊れた入力や環境でどう失敗するかは見ない。</td><td>読めないファイル、UTF-8 でないファイル、BOM、CRLF、ループするシンボリックリンク、存在しないルート</td></tr>
+    <tr><td>CLI の振る舞い</td><td>引数、フラグ、終了コード、標準出力と標準エラーの分け方、バンドルルートの見つけ方、<code>--now</code>。</td><td><code>okf check</code> が不適合で 1、引数の誤りで 2 を返す</td></tr>
+    <tr><td>出力の形</td><td>表の出力と <code>--format json</code> の形。並び順がいつも同じであること。JSON はスクリプトやエージェントが頼るので、公開後は互換を守る対象になる。</td><td><code>okf list --format json</code> をゴールデンファイルと比べる</td></tr>
+    <tr><td>書き込みの安全</td><td>スイートは書いた結果の中身を見る。書く途中の安全は見ない。</td><td>失敗したら元のファイルが残る、同じ操作を2回しても差分が出ない、<code>new</code> が既存のファイルを上書きしない、<code>index --check</code> は何も書かない</td></tr>
+    <tr><td>壊れないこと</td><td>ファズと性質のテスト。どんな入力でもパニックしない、解決した先がバンドルルートの外に出ない、<code>set</code> のあとに <code>check</code> が通る。</td><td><code>go test -fuzz</code> で frontmatter の切り出しとパスの解決を叩く</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h3>書き方</h3>
+<ul>
+  <li><strong>中核の単体テスト</strong>は <code>internal/okf</code> に、表形式で書く。スイートが落ちたときに原因を小さく切り分ける役目もある。</li>
+  <li><strong>コマンドのテスト</strong>は <code>internal/cli</code> に書く。プロセスは起こさず、コマンドを同じプロセスの中で実行して、標準出力・標準エラー・終了コードをゴールデンファイルと比べる。入力の小さなバンドルは <code>internal/cli/testdata/</code> に置き、スイートの <code>testdata</code> は借りない。</li>
+  <li><strong>通しのテスト</strong>は少しだけ。ビルドしたバイナリで <code>init</code> → <code>new</code> → <code>set</code> → <code>index</code> → <code>check</code> を順に流し、全部がつながることを見る。</li>
+  <li>テストは <code>-race</code> を付けて CI で流す。</li>
+</ul>
+
+<h3>2本を混ぜないための決まり</h3>
+<ul>
+  <li>アプリのテストでは、スイートがすでに見ている仕様の規則を書き直さない。同じ規則を2か所に書くと、食い違ったときにどちらが正しいかわからなくなる。</li>
+  <li>仕様が決めていない挙動を決めたら、<code>.docs/decisions.md</code> に1行足す（何を、どう決めたか、仕様のどの節が空いているか）。テストはその行を固定する。仕様の次の版で決まったら、ここを見れば直す場所がわかる。</li>
+  <li>実装していて「仕様には書いてあるのに、スイートが見ていない」規則を見つけたら、スイートには手を入れず、アプリのテストに <code>spec_gap_test.go</code> として分けて書き、報告する。スイートに移すかどうかは持ち主が決める。</li>
+  <li>スイートの期待がおかしいと思ったときも、スイートは変えない。そこで止めて、根拠（仕様の節）を添えて報告する。</li>
+</ul>
+
+<h2>開発フロー</h2>
+<p>スイートの層を1つずつ緑にしていく。層ごとに1本のプルリクエストにして、<code>main</code> はいつも全部のテストが通る状態に保つ。どのステップも、スイートの層とアプリのテストの両方がそろって「できた」とする。</p>
+
+<div class="table-wrap">
+<table>
+  <thead><tr><th>ステップ</th><th>作るもの</th><th>スイート</th><th>アプリのテスト</th></tr></thead>
+  <tbody>
+    <tr><td>0 土台</td><td>ディレクトリ、<code>cobra</code> のルート、<code>okf version</code>、CI（テスト、<code>golangci-lint</code>、<code>govulncheck</code>）</td><td>アダプタを置く。全層がスキップ</td><td>コマンドのテストの枠組み、終了コード、<code>--root</code> の見つけ方</td></tr>
+    <tr><td>1 適合</td><td>走査、frontmatter の解析、<code>index.md</code> と <code>log.md</code> の検査、<code>okf check</code></td><td>層 A が緑</td><td>読めない・壊れたファイル、違反の表示、JSON の形</td></tr>
+    <tr><td>2 読む</td><td>概念の判定 → 値の形 → 時刻 → 信頼と鮮度 → 解決 → リンクとグラフ → computation。<code>okf list</code>、<code>show</code>、<code>graph</code></td><td>層 B が緑</td><td>仕様が決めていないセルの決定、絞り込みのフラグ、出力のゴールデン、解決のファズ</td></tr>
+    <tr><td>3 絞り込みと警告</td><td><code>list --current</code>、<code>check</code> の警告と <code>--strict</code></td><td>層 B2・C が緑</td><td><code>--strict</code> の終了コード、警告の表示</td></tr>
+    <tr><td>4 書く</td><td>バイトを保つ書き換え、概念の作成、<code>index.md</code> の生成。<code>okf init</code>、<code>new</code>、<code>set</code>、<code>index</code></td><td>層 D が緑（全層）</td><td>書き込みの安全、冪等、<code>index --check</code>、通しのテスト</td></tr>
+    <tr><td>5 公開</td><td>README、シェルの補完、GoReleaser</td><td>全層が緑のまま</td><td>全部が緑のまま</td></tr>
+  </tbody>
+</table>
+</div>
+<p>ステップ 5 のあとに <code>v0.1.0</code> のタグを打つ。</p>
+
+<h3>1ステップの中の進め方</h3>
+<p>テストを先に書く。スイートはもうあるので、足すのはアプリのテストだけ。実装は、落ちているテストを通すために書く。</p>
+<ol>
+  <li>ブランチを切る。</li>
+  <li>スイートの中から、これから通す層を流して、落ちることを見る。
+<pre><code>go test ./internal/okf -run 'TestOKFConformance/A-bundle-conformance'</code></pre></li>
+  <li>そのステップのアプリのテストを書く。コマンドの期待する出力（ゴールデンファイル）と終了コードは手で書く。これが出力の設計になる。仕様が決めていない挙動は、先に決めて <code>.docs/decisions.md</code> に書き、テストにする。</li>
+  <li>書いたテストが、期待した理由で落ちることを見る。コンパイルが通るだけの空の関数は、このために先に置いてよい。</li>
+  <li><code>internal/okf</code> と <code>internal/cli</code> を実装して、スイートとアプリのテストを緑にする。</li>
+  <li>実装中に見つけた穴（考えていなかった失敗のしかたなど）は、テストを足してから直す。ファズはここで足す。</li>
+  <li><code>go test -race ./...</code> と lint を通して、プルリクエストを出す。テストのコミットを実装のコミットより前に置き、順番が履歴でわかるようにする。</li>
+</ol>
+
+<div class="note"><p><strong>触らないもの。</strong><code>okfconformance/</code>（スイート）、<code>.docs/okf-v0.3/</code>（仕様書）、<code>internal/refimpl/</code>（参照実装）。参照実装は読みもしない。本物の実装は仕様書から書く。同じ読み違いを写さないためでもある。</p></div>
+
+</main>
+</body>
+</html>
