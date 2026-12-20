@@ -2,7 +2,6 @@ package okfconformance
 
 import (
 	"slices"
-	"strconv"
 	"strings"
 	"testing"
 
@@ -101,15 +100,46 @@ const completeComputation = "---\n" +
 // minimalConcept は type だけの概念。
 const minimalConcept = "---\ntype: Reference\n---\n"
 
+// tricky は、意味で比べないと区別できない仕様外のキーと値を持つ概念。
+// 明示的なタグ、整数・真偽値・複合のキー、同じ resource で id の違う sources のエントリ、
+// 同じ瞬間を違う書き方で書いた verified の事象を含む。
+const trickyConcept = "---\n" +
+	"type: Reference\n" +
+	"\"description\": Old description written with a quoted key\n" +
+	"!!str x-acme-owner: tagged key\n" +
+	"x-acme-int: 42\n" +
+	"x-acme-float: !!float 42\n" +
+	"x-acme-str: !!str 0.3\n" +
+	"x-acme-tagged: !custom value\n" +
+	"x-acme-hex: 0x10\n" +
+	"? [a, b]\n" +
+	": complex key\n" +
+	"1: integer key\n" +
+	"\"1\": string key\n" +
+	"True: boolean key\n" +
+	"sources:\n" +
+	"  - { id: a, resource: https://example.com/same, x-acme-k: from-a }\n" +
+	"  - { id: b, resource: https://example.com/same, x-acme-k: from-b }\n" +
+	"  - { resource: https://example.com/same, x-acme-k: without-id }\n" +
+	"verified:\n" +
+	"  - { by: \"human:a\", at: \"2026-06-25T09:00:00Z\", x-acme-t: first }\n" +
+	"  - { by: \"human:a\", at: \"2026-06-25T18:00:00+09:00\", x-acme-t: second }\n" +
+	"parameters:\n" +
+	"  - { name: y, type: integer, x-acme-p: one }\n" +
+	"  - { name: z, type: integer, x-acme-p: two }\n" +
+	"---\n"
+
 // setFieldInputs は SetFrontmatterField に渡す既存ファイル。
 var setFieldInputs = []struct{ name, src string }{
 	{"concept-with-extension-keys", existingConcept},
 	{"complete-attested-computation", completeComputation},
 	{"minimal-concept", minimalConcept},
+	{"tricky-keys-and-entries", trickyConcept},
 }
 
 // setFieldKeys は設定するキー。既存のキーの置き換えと、新しいキーの追加。
-var setFieldKeys = []string{"title", "description", "x-acme-new"}
+// x-acme-owner は入力によっては既存の拡張キー(置き換えると、そのキーは保存の対象から外れる)。
+var setFieldKeys = []string{"title", "description", "x-acme-new", "x-acme-owner"}
 
 // setFieldValues は設定する文字列の値。どれも、数値や真偽値に見えない値。
 var setFieldValues = []struct{ name, value string }{
@@ -137,6 +167,15 @@ x-acme-meta: { tier: gold, reviewers: [a, b] }
 * [Orders](tables/orders.md) - 古い一覧。
 `
 
+// rootIndexWithoutVersion は、okf_version を持たず、メタデータと拡張キーだけを持つバンドルルートの index.md。
+const rootIndexWithoutVersion = `---
+title: Acme without version
+x-acme-owner: data-platform
+---
+
+# Index
+`
+
 // reservedProbeType は予約ファイル名で概念を作らせようとするときの type。
 const reservedProbeType = "Reserved Name Probe"
 
@@ -162,6 +201,18 @@ var producerBundles = []struct {
 		"my concept.md":        "---\ntype: Reference\ndescription: 名前に空白がある。\n---\n",
 		"metric#old.md":        "---\ntype: Metric\ndescription: 名前に # がある。\n---\n",
 		"tables/with space.md": "---\ntype: Reference\n---\n",
+		"100%.md":              "---\ntype: Reference\n---\n",
+		"a%20b.md":             "---\ntype: Reference\n---\n",
+		"c++.md":               "---\ntype: Reference\n---\n",
+		"what?.md":             "---\ntype: Reference\n---\n",
+		"refs/source.md":       "---\ntype: Reference\nresource: \"../my%20concept.md\"\n---\n",
+	}}},
+	{"root-index-without-version", fixture{files: map[string]string{
+		"index.md":     rootIndexWithoutVersion,
+		"concept.md":   "---\ntype: Reference\n---\n",
+		"sub/a%25b.md": "---\ntype: Reference\n---\n",
+		"sub/x y#z.md": "---\ntype: Reference\n---\n",
+		"sub/log.md":   "# Sub Log\n\n## 2026-05-23\n\n* x\n\n## 2026-05-22\n\n* y\n",
 	}}},
 	{"without-root-index", fixture{files: map[string]string{
 		"concept.md":       "---\ntype: Reference\ndescription: ルートの概念。\n---\n",
@@ -190,12 +241,12 @@ func setFieldCases() []producerCase {
 					matrix: "set-field",
 					run: func(t *testing.T, impl Producer, _ BundleChecker) {
 						out := setField(t, impl, in.src, key, v.value)
-						node := checkModifiedConcept(t, []byte(in.src), out)
+						node := checkModifiedConcept(t, []byte(in.src), out, key)
 						if node == nil {
 							return
 						}
 						got, ok := mappingValue(node, key)
-						if !ok || canonical(got) != strconv.Quote(v.value) {
+						if !ok || canonical(got) != strCanon(v.value) {
 							t.Errorf("%s の値が文字列 %q になっていない: %s", key, v.value, canonical(got))
 						}
 					},
@@ -208,20 +259,20 @@ func setFieldCases() []producerCase {
 				run: func(t *testing.T, impl Producer, _ BundleChecker) {
 					for _, v := range numberLikeValues {
 						out := setField(t, impl, in.src, "x-acme-value", v)
-						node := checkModifiedConcept(t, []byte(in.src), out)
+						node := checkModifiedConcept(t, []byte(in.src), out, "x-acme-value")
 						if node == nil {
 							continue
 						}
 						got, ok := mappingValue(node, "x-acme-value")
-						if !ok || canonical(got) != strconv.Quote(v) {
-							t.Errorf("値 %q が文字列として書かれていない(引用符で囲む): %s", v, canonical(got))
+						if !ok || canonical(got) != strCanon(v) || !isQuoted(got) {
+							t.Errorf("値 %q が引用符付きの文字列として書かれていない(§4 SHOULD): %s", v, canonical(got))
 						}
 					}
 				}},
 			producerCase{id: "§4/do-not-reserialize-unchanged-values/" + in.name, level: Should, matrix: "set-field",
 				run: func(t *testing.T, impl Producer, _ BundleChecker) {
 					out := setField(t, impl, in.src, "title", "New title")
-					checkModifiedConcept(t, []byte(in.src), out)
+					checkModifiedConcept(t, []byte(in.src), out, "title")
 					fmBefore, _, _, _ := splitFrontmatter([]byte(in.src))
 					fmAfter, _, ok, err := splitFrontmatter(out)
 					if !ok || err != nil {
@@ -277,7 +328,7 @@ func createCases() []producerCase {
 						t.Fatalf("%s.md ができていない", c.id)
 					}
 					node := checkFrontmatterBytes(t, c.id+".md", data)
-					if v, ok := mappingValue(node, "type"); !ok || canonical(v) != strconv.Quote(c.typ) {
+					if v, ok := mappingValue(node, "type"); !ok || canonical(v) != strCanon(c.typ) {
 						t.Errorf("type が %q ではない(§4.1)", c.typ)
 					}
 					if checker != nil {

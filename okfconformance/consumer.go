@@ -25,6 +25,8 @@ type resolveCase struct {
 	from string
 	ref  string
 	want Resolution
+	// matrix は行列から作ったケースなら行列の名前。
+	matrix string
 }
 
 // defaultNow は now を問わないケースで使う固定の現在時刻。
@@ -553,7 +555,10 @@ var consumerCases = concat(
 )
 
 // resolveCases は §6 の解決規則のケースの表。
-var resolveCases = []resolveCase{
+var resolveCases = append(resolveMatrixCases(), handResolveCases...)
+
+// handResolveCases は手で書いた §6 の解決のケース。
+var handResolveCases = []resolveCase{
 	{id: "§6/resolve/https-url", from: "a/b.md", ref: "https://example.com/x.md", want: Resolution{Kind: ResolvedURL}},
 	{id: "§6/resolve/uppercase-scheme-is-a-url", from: "a/b.md", ref: "HTTPS://example.com/x.md", want: Resolution{Kind: ResolvedURL}},
 	{id: "§6/resolve/mailto-is-a-url", from: "a/b.md", ref: "mailto:owner@example.com", want: Resolution{Kind: ResolvedURL}},

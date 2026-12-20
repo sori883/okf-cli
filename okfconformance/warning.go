@@ -12,10 +12,14 @@ type warningCase struct {
 	want []Warning // 含まれるべき警告。File と Kind だけを比べる
 	// notWant は出てはならない警告。File と Kind だけを比べる。
 	notWant []Warning
+	matrix  string
 }
 
 // warningCases は層 C のケースの表。すべて SHOULD。
-var warningCases = []warningCase{
+var warningCases = append(warningMatrixCases(), handWarningCases...)
+
+// handWarningCases は手で書いた層 C のケース。
+var handWarningCases = []warningCase{
 	{id: "§3.2/md-without-frontmatter-is-warned", fx: fixture{dir: "warnings"},
 		want: []Warning{{File: "README.md", Kind: WarnNotAConcept}}},
 	{id: "§3.2/md-without-type-is-warned", fx: fixture{dir: "warnings"},
@@ -64,4 +68,51 @@ func runWarning(t *testing.T, impl WarningReporter) {
 
 func warningKey(w Warning) string {
 	return fmt.Sprintf("%s:%s", w.File, w.Kind)
+}
+
+// warningMatrixCases は層 B の行列の次元を層 C に掛けた行列。すべて SHOULD。
+//   - REQUIRED のキー(エントリのキー)× 欠落の形 × 位置 → missing-required-key(§11.2 規則 3)。
+//     キーがそろったエントリだけの対照の概念には出ない。
+//   - type の欠落の形 → not-a-concept(§3.2 規則 2)。type のある概念には出ない。
+//   - stale_after の書き方 → 不正なら malformed-value、有効なら出ない(§5.5)。
+func warningMatrixCases() []warningCase {
+	var cases []warningCase
+	for _, key := range entryRequiredKeys() {
+		for _, a := range absentShapes {
+			for _, pos := range []string{"alone", "after-valid", "bare-mapping"} {
+				files, _ := requiredKeyDoc(key, a.yaml, pos, false)
+				files["control.md"] = fmDoc("", "type: Reference", "sources: [{ resource: t.md }]", `verified: [{ by: "human:a", at: "2026-06-25T00:00:00Z" }]`)
+				cases = append(cases, warningCase{
+					id:      "§11.2/warning/required-key/" + slug(key) + "/" + a.name + "/" + pos,
+					fx:      mbundle(files),
+					want:    []Warning{{File: "s.md", Kind: WarnMissingRequiredKey}},
+					notWant: []Warning{{File: "control.md", Kind: WarnMissingRequiredKey}},
+					matrix:  "warning",
+				})
+			}
+		}
+	}
+	for _, a := range absentShapes {
+		cases = append(cases, warningCase{
+			id:      "§3.2/warning/type/" + a.name,
+			fx:      mbundle(map[string]string{"s.md": fmDoc("", kv("type", a.yaml), "title: x"), "control.md": conceptOnly}),
+			want:    []Warning{{File: "s.md", Kind: WarnNotAConcept}},
+			notWant: []Warning{{File: "control.md", Kind: WarnNotAConcept}},
+			matrix:  "warning",
+		})
+	}
+	for _, f := range timestampForms {
+		tc := warningCase{
+			id:     "§5.5/warning/stale-after/" + f.name,
+			fx:     mbundle(map[string]string{"s.md": fmDoc("", "type: Reference", "stale_after: "+f.yaml)}),
+			matrix: "warning",
+		}
+		if f.valid {
+			tc.notWant = []Warning{{File: "s.md", Kind: WarnMalformedValue}}
+		} else {
+			tc.want = []Warning{{File: "s.md", Kind: WarnMalformedValue}}
+		}
+		cases = append(cases, tc)
+	}
+	return cases
 }

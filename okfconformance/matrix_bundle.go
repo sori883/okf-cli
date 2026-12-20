@@ -41,12 +41,12 @@ var violationKinds = []struct {
 	{name: "root-index-frontmatter-sequence", file: "index.md", content: "---\n- okf_version\n---\n", rootOnly: true},
 	{name: "log-with-frontmatter", file: "log.md", content: "---\ntitle: x\n---\n\n## 2026-05-22\n* x\n"},
 	{name: "log-with-empty-mapping-frontmatter", file: "log.md", content: "---\n{}\n---\n\n## 2026-05-22\n* x\n"},
-	{name: "log-date-with-slashes", file: "log.md", content: "# Log\n\n## 2026/05/22\n* x\n"},
-	{name: "log-date-with-dots", file: "log.md", content: "# Log\n\n## 2026.05.22\n* x\n"},
-	{name: "log-date-day-month-year", file: "log.md", content: "# Log\n\n## 22-05-2026\n* x\n"},
-	{name: "log-date-without-zero-padding", file: "log.md", content: "# Log\n\n## 2026-5-22\n* x\n"},
-	{name: "log-dates-oldest-first", file: "log.md", content: "# Log\n\n## 2026-05-15\n* x\n\n## 2026-05-22\n* y\n"},
-	{name: "log-dates-out-of-order-later", file: "log.md", content: "# Log\n\n## 2026-05-22\n* x\n\n## 2026-04-01\n* y\n\n## 2026-05-01\n* z\n"},
+	{name: "concept-frontmatter-null", file: "bad.md", content: "---\nnull\n---\n"},
+	{name: "concept-frontmatter-tilde", file: "bad.md", content: "---\n~\n---\n"},
+	{name: "concept-frontmatter-integer", file: "bad.md", content: "---\n42\n---\n"},
+	{name: "concept-frontmatter-quoted-string", file: "bad.md", content: "---\n\"type: Reference\"\n---\n"},
+	{name: "non-concept-frontmatter-null", file: "notes.md", content: "---\nnull\n---\n"},
+	{name: "root-index-frontmatter-null", file: "index.md", content: "---\nnull\n---\n", rootOnly: true},
 }
 
 var violationLocations = []struct{ name, dir string }{
@@ -70,6 +70,102 @@ func violationCases() []bundleCase {
 				mayBad: []string{loc.dir + k.file},
 				matrix: "violation-location",
 			})
+		}
+	}
+	return cases
+}
+
+// conformantDocuments は、frontmatter が YAML のマッピングとして読める(空のマッピングを含む)ので適合する文書。
+// file は置くファイル名。
+var conformantDocuments = []struct{ name, file, content string }{
+	{"concept-empty-flow-mapping", "c2.md", "---\n{}\n---\n"},
+	{"concept-tagged-empty-mapping", "c2.md", "---\n!!map {}\n---\n"},
+	{"non-concept-empty-flow-mapping", "notes.md", "---\n{}\n---\n"},
+}
+
+// logHeadingForms は日付見出しの書き方(§9 は日付見出しのレベルや書き方を決めていない)。
+var logHeadingForms = []struct {
+	name string
+	h    func(text string) string
+}{
+	{"atx-1", func(s string) string { return "# " + s + "\n" }},
+	{"atx-2", func(s string) string { return "## " + s + "\n" }},
+	{"atx-3", func(s string) string { return "### " + s + "\n" }},
+	{"atx-4", func(s string) string { return "#### " + s + "\n" }},
+	{"atx-5", func(s string) string { return "##### " + s + "\n" }},
+	{"atx-6", func(s string) string { return "###### " + s + "\n" }},
+	{"atx-2-closing-sequence", func(s string) string { return "## " + s + " ##\n" }},
+	{"setext-1", func(s string) string { return s + "\n===\n" }},
+	{"setext-2", func(s string) string { return s + "\n---\n" }},
+}
+
+// logBadDates は YYYY-MM-DD ではない日付の書き方(§9: Date headings MUST use the ISO 8601 YYYY-MM-DD form)。
+var logBadDates = []struct{ name, date string }{
+	{"slashes", "2026/05/22"},
+	{"dots", "2026.05.22"},
+	{"day-month-year", "22-05-2026"},
+	{"month-without-zero-padding", "2026-5-22"},
+	{"day-without-zero-padding", "2026-05-2"},
+	{"two-digit-year", "26-05-22"},
+	{"mixed-separators", "2026-05/22"},
+}
+
+// logDateCases は log.md の日付見出しの行列。
+//   - 不正な日付 × 見出しの書き方 × 置き場所(pairwise)→ 不適合。
+//   - 古い日付が先 × 見出しの書き方の組(前の見出しと後の見出しの書き方が違ってもよい)→ 不適合。
+//   - 新しい日付が先 × 見出しの書き方の組 → 適合。日付でない見出しを挟んでもよい。
+func logDateCases() []bundleCase {
+	var cases []bundleCase
+	for _, row := range pairwise(len(logBadDates), len(logHeadingForms), len(violationLocations)) {
+		d, hf, loc := logBadDates[row[0]], logHeadingForms[row[1]], violationLocations[row[2]]
+		files := baseBundle()
+		files[loc.dir+"log.md"] = "# Log\n\n" + logHeadingForms[1].h("2026-05-23") + "\n* x\n\n" + hf.h(d.date) + "\n* y\n"
+		cases = append(cases, bundleCase{
+			id:     "§9/log-date/" + d.name + "/" + hf.name + "/" + loc.name,
+			fx:     fixture{files: files},
+			mayBad: []string{loc.dir + "log.md"},
+			matrix: "log-date",
+		})
+	}
+	for i, a := range logHeadingForms {
+		b := logHeadingForms[(i+3)%len(logHeadingForms)]
+		loc := violationLocations[i%len(violationLocations)]
+		bad := baseBundle()
+		bad[loc.dir+"log.md"] = "# Log\n\n" + a.h("2026-05-15") + "\n* x\n\n## Notes\n\n" + b.h("2026-05-22") + "\n* y\n"
+		good := baseBundle()
+		good[loc.dir+"log.md"] = "# Log\n\n" + a.h("2026-05-22") + "\n* x\n\n## Notes\n\n" + b.h("2026-05-15") + "\n* y\n"
+		cases = append(cases,
+			bundleCase{id: "§9/log-date/oldest-first/" + a.name + "/then/" + b.name + "/" + loc.name,
+				fx: fixture{files: bad}, mayBad: []string{loc.dir + "log.md"}, matrix: "log-date"},
+			bundleCase{id: "§9/log-date/newest-first/" + a.name + "/then/" + b.name + "/" + loc.name,
+				fx: fixture{files: good}, want: true, matrix: "log-date"},
+		)
+	}
+	return cases
+}
+
+// rootIndexVersionCases は、どの版を宣言したバンドルルートの index.md も、構造が §8・§9 に合えば適合であること(§11.1、§12)。
+func rootIndexVersionCases() []bundleCase {
+	var cases []bundleCase
+	for _, v := range declaredVersions {
+		files := baseBundle()
+		files["index.md"] = "---\nokf_version: \"" + v + "\"\n---\n\n# Index\n"
+		cases = append(cases, bundleCase{id: "§12/declared-version/" + v + "/is-conformant", fx: fixture{files: files}, want: true, matrix: "declared-version"})
+	}
+	files := baseBundle()
+	delete(files, "index.md")
+	cases = append(cases, bundleCase{id: "§12/declared-version/no-root-index/is-conformant", fx: fixture{files: files}, want: true, matrix: "declared-version"})
+	return cases
+}
+
+func conformantDocumentCases() []bundleCase {
+	var cases []bundleCase
+	for _, d := range conformantDocuments {
+		for _, loc := range violationLocations {
+			files := baseBundle()
+			files[loc.dir+d.file] = d.content
+			cases = append(cases, bundleCase{id: "§11.1/frontmatter-document/" + d.name + "/" + loc.name + "/is-conformant",
+				fx: fixture{files: files}, want: true, matrix: "violation-location"})
 		}
 	}
 	return cases
@@ -99,7 +195,25 @@ func yamlFormBundleCases() []bundleCase {
 func consumerMatrixInputCases() []bundleCase {
 	byMatrix := map[string]map[string]string{}
 	var names []string
+	type input struct {
+		matrix string
+		files  map[string]string
+	}
+	var inputs []input
 	for _, c := range matrixCases() {
+		inputs = append(inputs, input{c.matrix, c.fx.files})
+	}
+	for _, c := range currentCases {
+		if c.matrix != "" {
+			inputs = append(inputs, input{c.matrix, c.fx.files})
+		}
+	}
+	for _, c := range warningCases {
+		if c.matrix != "" {
+			inputs = append(inputs, input{c.matrix, c.fx.files})
+		}
+	}
+	for _, c := range inputs {
 		files, ok := byMatrix[c.matrix]
 		if !ok {
 			files = map[string]string{"index.md": okf03Index}
@@ -107,7 +221,7 @@ func consumerMatrixInputCases() []bundleCase {
 			names = append(names, c.matrix)
 		}
 		dir := fmt.Sprintf("cell-%d/", len(files))
-		for name, content := range c.fx.files {
+		for name, content := range c.files {
 			if name == "index.md" {
 				continue
 			}

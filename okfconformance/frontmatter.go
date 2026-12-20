@@ -3,7 +3,6 @@ package okfconformance
 import (
 	"bytes"
 	"errors"
-	"fmt"
 	"io"
 	"strings"
 
@@ -66,44 +65,4 @@ func parseMapping(fm []byte) (*yaml.Node, error) {
 		return nil, errors.New("frontmatter に 2 つ目の YAML ドキュメントがある")
 	}
 	return doc.Content[0], nil
-}
-
-// duplicateKeys は node の下のすべての階層で、重複したマッピングのキーを返す。
-// go.yaml.in/yaml/v3 は yaml.Node に読むときには重複キーを誤りにしないので、自分で調べる。
-func duplicateKeys(node *yaml.Node) []string {
-	var dups []string
-	var walk func(n *yaml.Node, path string)
-	walk = func(n *yaml.Node, path string) {
-		switch n.Kind {
-		case yaml.DocumentNode, yaml.SequenceNode:
-			for i, c := range n.Content {
-				walk(c, fmt.Sprintf("%s[%d]", path, i))
-			}
-		case yaml.MappingNode:
-			seen := map[string]bool{}
-			for i := 0; i+1 < len(n.Content); i += 2 {
-				k := n.Content[i].Value
-				if seen[k] {
-					dups = append(dups, path+"."+k)
-				}
-				seen[k] = true
-				walk(n.Content[i+1], path+"."+k)
-			}
-		}
-	}
-	walk(node, "")
-	return dups
-}
-
-// mappingValue はマッピングのノードからキー key の値のノードを返す。
-func mappingValue(m *yaml.Node, key string) (*yaml.Node, bool) {
-	if m == nil || m.Kind != yaml.MappingNode {
-		return nil, false
-	}
-	for i := 0; i+1 < len(m.Content); i += 2 {
-		if m.Content[i].Value == key {
-			return m.Content[i+1], true
-		}
-	}
-	return nil, false
 }

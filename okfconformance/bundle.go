@@ -77,7 +77,7 @@ var bundleCases = concat([]bundleCase{
 	{id: "§9/log-date-heading-without-zero-padding", fx: fixture{dir: "conformance/ng-log-date-unpadded"}, mayBad: []string{"log.md"}},
 	{id: "§9/log-dates-not-newest-first", fx: fixture{dir: "conformance/ng-log-oldest-first"}, mayBad: []string{"log.md"}},
 	{id: "§9/subdirectory-log-dates-not-newest-first", fx: fixture{dir: "conformance/ng-sub-log-oldest-first"}, mayBad: []string{"sub/log.md"}},
-}, violationCases(), yamlFormBundleCases(), consumerMatrixInputCases())
+}, violationCases(), conformantDocumentCases(), logDateCases(), rootIndexVersionCases(), yamlFormBundleCases(), consumerMatrixInputCases())
 
 func runBundle(t *testing.T, impl BundleChecker) {
 	for _, tc := range bundleCases {

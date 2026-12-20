@@ -15,8 +15,6 @@ import (
 	"strings"
 	"testing"
 	"time"
-
-	"go.yaml.in/yaml/v3"
 )
 
 // specPath はリポジトリにある仕様書。パッケージのディレクトリからの相対パス。
@@ -433,101 +431,6 @@ func TestSplitFrontmatter(t *testing.T) {
 			}
 			if string(fm) != tt.wantFM || string(body) != tt.wantBody {
 				t.Errorf("fm=%q body=%q、期待は fm=%q body=%q", fm, body, tt.wantFM, tt.wantBody)
-			}
-		})
-	}
-}
-
-func TestParseMappingAndDuplicateKeys(t *testing.T) {
-	tests := []struct {
-		name     string
-		fm       string
-		wantErr  bool
-		wantDups []string
-	}{
-		{name: "mapping", fm: "type: A\ntags: [a]\n"},
-		{name: "sequence-is-not-a-mapping", fm: "- a\n", wantErr: true},
-		{name: "scalar-is-not-a-mapping", fm: "text\n", wantErr: true},
-		{name: "syntax-error", fm: "a: [b\n", wantErr: true},
-		{name: "second-document", fm: "a: 1\n---\nb: 2\n", wantErr: true},
-		{name: "explicit-document-end-only", fm: "a: 1\n...\n"},
-		{name: "top-level-duplicate", fm: "a: 1\na: 2\n", wantDups: []string{".a"}},
-		{name: "nested-duplicate", fm: "g: { by: x, by: y }\n", wantDups: []string{".g.by"}},
-		{name: "duplicate-in-list-item", fm: "v:\n  - { by: x, by: y }\n", wantDups: []string{".v[0].by"}},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			node, err := parseMapping([]byte(tt.fm))
-			if (err != nil) != tt.wantErr {
-				t.Fatalf("err=%v、期待は wantErr=%v", err, tt.wantErr)
-			}
-			if err != nil {
-				return
-			}
-			if got := duplicateKeys(node); !slices.Equal(got, tt.wantDups) {
-				t.Errorf("重複キー = %q、期待は %q", got, tt.wantDups)
-			}
-		})
-	}
-}
-
-func TestSameValueAndUnknownKeyLookup(t *testing.T) {
-	parse := func(src string) *yaml.Node {
-		t.Helper()
-		n, err := parseMapping([]byte(src))
-		if err != nil {
-			t.Fatalf("%q: %v", src, err)
-		}
-		return n
-	}
-	tests := []struct {
-		name string
-		a, b string
-		want bool
-	}{
-		{"flow-and-block", "m: { a: 1, b: [x] }\n", "m:\n  b:\n    - x\n  a: 1\n", true},
-		{"quote-styles", "m: 'x'\n", "m: \"x\"\n", true},
-		{"string-and-int-differ", "m: \"1\"\n", "m: 1\n", false},
-		{"different-values", "m: [1, 2]\n", "m: [2, 1]\n", false},
-		{"core-schema-integers", "m: [1, 0o14, 0x10]\n", "m: [0x1, 12, 16]\n", true},
-		{"yaml11-octal-is-decimal", "m: 014\n", "m: 14\n", true},
-		{"bool-spellings", "m: True\n", "m: true\n", true},
-		{"yes-is-a-string", "m: yes\n", "m: \"yes\"\n", true},
-		{"null-spellings", "m: ~\n", "m: null\n", true},
-		{"alias-is-its-value", "a: &x { k: 1 }\nm: *x\n", "a: { k: 1 }\nm: { k: 1 }\n", true},
-		{"literal-block", "m: |\n  x\n", "m: \"x\\n\"\n", true},
-		{"int-and-float-differ", "m: 1\n", "m: 1.0\n", false},
-		{"missing-key", "m: { a: 1 }\n", "m: { b: 1 }\n", false},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			if got := sameValue(parse(tt.a), parse(tt.b)); got != tt.want {
-				t.Errorf("sameValue = %v、期待は %v", got, tt.want)
-			}
-		})
-	}
-	// lostUnknownKeys: 仕様外のキーの値が意味の上で変わらなければ失われていない
-	lostTests := []struct {
-		name    string
-		in, out string
-		lost    int
-	}{
-		{"same", completeFM, completeFM, 0},
-		{"equivalent-integer-notation", "x-a: 1\n", "x-a: 0x1\n", 0},
-		{"known-key-changed", "title: a\nx-a: 1\n", "title: b\nx-a: 1\n", 0},
-		{"top-level-dropped", "x-a: 1\n", "type: A\n", 1},
-		{"value-changed", "x-a: 1\n", "x-a: 2\n", 1},
-		{"attester-key-dropped", "attester: { resource: /a.py, x-m: s }\n", "attester: { resource: /a.py }\n", 1},
-		{"list-entry-key-dropped", "sources: [{ resource: a, x-c: h }]\n", "sources: [{ resource: a }]\n", 1},
-		{"list-to-bare-mapping", "sources: [{ resource: a, x-c: h }]\n", "sources: { resource: a, x-c: h }\n", 0},
-		{"list-reordered", "sources: [{ resource: a, x-c: 1 }, { resource: b, x-c: 2 }]\n", "sources: [{ resource: b, x-c: 2 }, { resource: a, x-c: 1 }]\n", 0},
-		{"moved-to-other-entry", "sources: [{ resource: a, x-c: 1 }, { resource: b }]\n", "sources: [{ resource: a }, { resource: b, x-c: 1 }]\n", 1},
-		{"nested-window-key-dropped", "sources: [{ resource: a, usage_window: { from: x, x-t: u } }]\n", "sources: [{ resource: a, usage_window: { from: x } }]\n", 1},
-	}
-	for _, tt := range lostTests {
-		t.Run("lost/"+tt.name, func(t *testing.T) {
-			if got := lostUnknownKeys(parse(tt.in), parse(tt.out), "", specSchema); len(got) != tt.lost {
-				t.Errorf("lostUnknownKeys = %q、期待は %d 件", got, tt.lost)
 			}
 		})
 	}
