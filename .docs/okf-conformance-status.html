@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OKF v0.3 Conformance</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@700&family=M+PLUS+Rounded+1c:wght@400;500;700&display=swap">
+<style>
+  :root {
+    --background: #faf8f2; --foreground: #39384e; --foreground-secondary: #6d697c;
+    --surface: #fffdf8; --border: #d8d1d9; --accent: #b34350; --coral: #ef827f;
+    --lavender: #e6e0f0; --pink: #f8dfe3; --mint: #e0ece6; --blue: #e1edf2;
+  }
+  * { box-sizing: border-box; }
+  html { color-scheme: light; }
+  body {
+    margin: 0; background: var(--background); color: var(--foreground);
+    font-family: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", sans-serif;
+    line-height: 1.8; -webkit-font-smoothing: antialiased;
+  }
+  ::selection { background: #f6b4ae; color: #39384e; }
+  main { max-width: 800px; margin: 0 auto; padding: 36px clamp(22px, 5vw, 80px) 80px; }
+
+  .page-title {
+    font-family: "Fredoka", "M PLUS Rounded 1c", sans-serif; font-weight: 700;
+    font-size: clamp(36px, 6vw, 64px); letter-spacing: -0.015em; line-height: 1.2; margin: 16px 0 8px;
+  }
+  .coral-dot { color: var(--coral); }
+  .meta { color: var(--foreground-secondary); font-size: 13px; margin: 0 0 40px; }
+
+  h2 {
+    font-size: clamp(20px, 3vw, 26px); line-height: 1.4; margin: 56px 0 16px;
+    padding-bottom: 8px; border-bottom: 1px solid var(--border);
+  }
+  h3 { font-size: 18px; margin: 32px 0 8px; }
+  p, ul, ol { margin: 0 0 16px; }
+  li { margin-bottom: 4px; }
+  strong { color: var(--accent); }
+
+  .lead { font-size: 20px; font-weight: 700; line-height: 1.6; margin: 0 0 24px; }
+  .lead em { font-style: normal; color: var(--accent); }
+
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin: 0 0 24px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 20px 22px; }
+  .card .label { display: block; font-size: 13px; color: var(--foreground-secondary); margin-bottom: 4px; }
+  .card strong { display: block; color: var(--foreground); font-size: 18px; line-height: 1.5; }
+  .card.hot { background: var(--pink); border-color: transparent; }
+
+  .note { background: var(--lavender); border-radius: 16px; padding: 16px 20px; margin: 0 0 24px; }
+  .note.tip { background: var(--mint); }
+  .note.info { background: var(--blue); }
+  .note > :last-child { margin-bottom: 0; }
+
+  .table-wrap { overflow-x: auto; margin: 0 0 24px; }
+  table { border-collapse: collapse; width: 100%; font-size: 15px; }
+  th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { background: var(--lavender); font-weight: 700; white-space: nowrap; }
+  th:first-child { border-top-left-radius: 12px; }
+  th:last-child { border-top-right-radius: 12px; }
+  td:last-child { white-space: nowrap; }
+
+  code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.9em; background: var(--lavender); border-radius: 6px; padding: 1px 6px; }
+
+  .pill { display: inline-block; font-size: 12px; font-weight: 700; background: var(--pink); color: var(--accent); border-radius: 999px; padding: 2px 10px; vertical-align: middle; }
+  .pill.ok { background: var(--mint); color: var(--foreground); }
+  .pill.warn { background: var(--blue); color: var(--foreground); }
+  .pill.skip { background: var(--lavender); color: var(--foreground-secondary); }
+</style>
+</head>
+<body>
+<main>
+<h1 class="page-title">OKF v0.3 Conformance<span class="coral-dot">.</span></h1>
+<p class="meta">2026/12/21</p>
+
+<p class="lead">適合テストスイート <code>okfconformance/</code> が、仕様のどの項目を<em>いま確かめているか</em>の一覧です。</p>
+
+<div class="cards">
+  <div class="card"><span class="label">ケース</span><strong>2,679 件</strong>参照実装で全件が通ります(約 5 秒)。</div>
+  <div class="card"><span class="label">検出力</span><strong>変異 250 件を検出</strong>参照実装に仕様違反を 1 つ入れた差分を、すべて落とします。</div>
+  <div class="card"><span class="label">厳しすぎないか</span><strong>別設計 44 件が通過</strong>仕様上は正しい別の作り方を、落としません。</div>
+</div>
+
+<p>表の右の印は次の意味です。</p>
+<ul>
+  <li><span class="pill ok">確かめる</span> 守らない実装はテストに落ちます(MUST)。</li>
+  <li><span class="pill warn">警告</span> 守らなくても適合ですが、警告を出すかを見ます(SHOULD)。</li>
+  <li><span class="pill skip">問わない</span> 仕様が結果を定めていないので、ケースを作っていません。</li>
+</ul>
+
+<h2>テストの層</h2>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>層</th><th>何を確かめるか</th><th>件数</th></tr></thead>
+  <tbody>
+    <tr><td>A</td><td>バンドルが適合かどうかの判定(§11.1)</td><td>267</td></tr>
+    <tr><td>B</td><td>読み取り側の規則。frontmatter の解釈、リンクの解決、グラフ</td><td>2,134</td></tr>
+    <tr><td>B2</td><td>「現在の知識」への絞り込み(§5.4)</td><td>39</td></tr>
+    <tr><td>C</td><td>警告(SHOULD)</td><td>125</td></tr>
+    <tr><td>D</td><td>書き込み側。書いた後のファイルが仕様に合うか</td><td>114</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2>バンドルの構造 <span class="pill">§3</span></h2>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>項目</th><th>いまの扱い</th><th></th></tr></thead>
+  <tbody>
+    <tr><td>概念の判定</td><td><code>.md</code> で、予約ファイルでなく、空でない <code>type</code> を持つものが概念。ID は <code>.md</code> を除いたパス</td><td><span class="pill ok">確かめる</span></td></tr>
+    <tr><td><code>index.md</code>、<code>log.md</code></td><td>frontmatter があっても概念として扱わない。概念の名前にも使わせない</td><td><span class="pill ok">確かめる</span></td></tr>
+    <tr><td><code>.</code> で始まるファイル</td><td>バンドルの一部ではない</td><td><span class="pill ok">確かめる</span></td></tr>
+    <tr><td>シンボリックリンク</td><td>バンドルの外へ出るリンクをたどらない</td><td><span class="pill ok">確かめる</span></td></tr>
+    <tr><td><code>type</code> のない <code>.md</code></td><td>概念ではないが適合のまま。警告は出す</td><td><span class="pill warn">警告</span></td></tr>
+    <tr><td><code>.MD</code>、<code>Index.md</code></td><td>大文字小文字違いの扱い</td><td><span class="pill skip">問わない</span></td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2>frontmatter <span class="pill">§4</span></h2>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>項目</th><th>いまの扱い</th><th></th></tr></thead>
+  <tbody>
+    <tr><td>区切り</td><td>ちょうど <code>---</code> の行で始まり、次の <code>---</code> の行で終わる</td><td><span class="pill ok">確かめる</span></td></tr>
+    <tr><td>YAML</td><td>YAML 1.2 core schema のマッピング。構文エラー、リスト、スカラーは不適合</td><td><span class="pill ok">確かめる</span></td></tr>
+    <tr><td><code>type</code></td><td>必須。未知の値も受け入れる。<code>type</code> だけの概念も適合</td><td><span class="pill ok">確かめる</span></td></tr>
+    <tr><td><code>tags</code></td><td>文字列のリスト。1 つの値は要素 1 つのリスト。カンマで分けない</td><td><span class="pill ok">確かめる</span></td></tr>
+    <tr><td>未知のキー</td><td>どの階層にあっても拒否しない。書き換えるときは保つ</td><td><span class="pill ok">確かめる</span></td></tr>
+    <tr><td>重複キー</td><td>書き込み側は書かない</td><td><span class="pill ok">確かめる</span></td></tr>
+    <tr><td>文字列の書き方</td><td>plain、引用符、ブロック、<code>!!str</code>、alias のどれでも同じ値として読む</td><td><span class="pill ok">確かめる</span></td></tr>
+    <tr><td>数や真偽値に見える値</td><td>書くときは引用符で囲む</td><td><span class="pill warn">警告</span></td></tr>
+    <tr><td>空の frontmatter、BOM</td><td>読み取り側の扱い</td><td><span class="pill skip">問わない</span></td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2>日付と時刻 <span class="pill">§5</span></h2>
+<p>対象は 6 つのキーです: <code>generated.at</code>、<code>verified[].at</code>、<code>stale_after</code>、<code>sources[].last_modified</code>、<code>usage_window.from</code>、<code>usage_window.to</code>。</p>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>書き方</th><th>例</th><th></th></tr></thead>
+  <tbody>
+    <tr><td>オフセット付きの日時</td><td><code>"2026-06-30T14:00:00Z"</code>、<code>+09:00</code>、<code>-07:00</code>、秒の小数つき</td><td><span class="pill ok">有効</span></td></tr>
+    <tr><td>日付だけ</td><td><code>"2026-06-30"</code>(UTC のその日の始まり)</td><td><span class="pill ok">有効</span></td></tr>
+    <tr><td>引用符なし(YAML ネイティブ)</td><td><code>2026-06-30</code>、<code>2026-06-30T14:00:00Z</code></td><td><span class="pill ok">有効</span></td></tr>
+    <tr><td>オフセットなしの日時</td><td><code>"2026-06-30T14:00:00"</code></td><td><span class="pill">不正</span></td></tr>
+    <tr><td>存在しない日時</td><td>2 月 30 日、13 月、24 時、60 分、オフセットの分が 99</td><td><span class="pill">不正</span></td></tr>
+    <tr><td>別の形</td><td><code>2026/06/30</code>、<code>next quarter</code>、数、真偽値、リスト</td><td><span class="pill">不正</span></td></tr>
+    <tr><td>あいまいな形</td><td>閏秒、小文字の <code>t</code>・<code>z</code>、空白区切り</td><td><span class="pill skip">問わない</span></td></tr>
+  </tbody>
+</table>
+</div>
+<p>比べるのは文字列ではなく瞬間です。境界の 1 秒前と境界ちょうどで結果が変わることを、キーと書き方の組ごとに確かめます。</p>
+
+<h2>来歴と信頼 <span class="pill">§5.1〜5.3</span></h2>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>項目</th><th>いまの扱い</th><th></th></tr></thead>
+  <tbody>
+    <tr><td><code>sources</code></td><td><code>resource</code> のないエントリは無視する。スコープの説明文も受け入れる</td><td><span class="pill ok">確かめる</span></td></tr>
+    <tr><td><code>usage_window</code></td><td>最上位のものが各 <code>usage_count</code> に効く。エントリ自身のものが優先</td><td><span class="pill ok">確かめる</span></td></tr>
+    <tr><td><code>verified</code></td><td><code>by</code> と <code>at</code> がそろわない事象は無視する。1 つのマッピングは要素 1 つのリスト</td><td><span class="pill ok">確かめる</span></td></tr>
+    <tr><td>current の判定</td><td><code>at</code> が <code>generated.at</code> 以降の事象だけが current。<code>generated</code> がなければ全部 current</td><td><span class="pill ok">確かめる</span></td></tr>
+    <tr><td>信頼ティア</td><td>current な human の事象が 1 つでもあれば human-reviewed、ほかの事象だけなら machine-confirmed、なければ unverified</td><td><span class="pill ok">確かめる</span></td></tr>
+    <tr><td>必須キーのないエントリ</td><td>無視したうえで警告する</td><td><span class="pill warn">警告</span></td></tr>
+    <tr><td><code>generated.at</code> が不正</td><td>事象を current とみなすか</td><td><span class="pill skip">問わない</span></td></tr>
+    <tr><td><code>generated.by</code> がない</td><td><code>generated</code> ごと無視するか</td><td><span class="pill skip">問わない</span></td></tr>
+  </tbody>
+</table>
+</div>
+<div class="note tip"><p>今回足したのはここです。<code>generated</code> がないときに「最新の事象だけでティアを決める」実装が通っていたので、human と process を前後どちらの順にも並べた組を加えました。</p></div>
+
+<h2>ライフサイクル <span class="pill">§5.4〜5.5</span></h2>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>項目</th><th>いまの扱い</th><th></th></tr></thead>
+  <tbody>
+    <tr><td><code>status</code> がない</td><td><code>stable</code> として扱う</td><td><span class="pill ok">確かめる</span></td></tr>
+    <tr><td>語彙外の <code>status</code></td><td>値をそのまま保つ。<code>stable</code> ではない(<code>Stable</code> や <code>" stable"</code> も語彙外)</td><td><span class="pill ok">確かめる</span></td></tr>
+    <tr><td>現在の知識</td><td><code>deprecated</code> と語彙外の値を除く。<code>stable</code> は含める</td><td><span class="pill ok">確かめる</span></td></tr>
+    <tr><td><code>superseded_by</code></td><td>パスとして解決し、置き換え先への辺になる</td><td><span class="pill ok">確かめる</span></td></tr>
+    <tr><td><code>stale_after</code></td><td><code>now >= stale_after</code> で stale。境界ちょうどは stale</td><td><span class="pill ok">確かめる</span></td></tr>
+    <tr><td>解釈できない <code>stale_after</code></td><td>fresh にしない</td><td><span class="pill ok">確かめる</span></td></tr>
+    <tr><td>鮮度とほかの項目</td><td><code>status</code> や <code>generated</code> が鮮度を変えない(<code>stale_after</code> だけで決める)</td><td><span class="pill warn">警告</span></td></tr>
+    <tr><td><code>draft</code></td><td>現在の知識に含めるか</td><td><span class="pill skip">問わない</span></td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2>リンクとパス <span class="pill">§6</span></h2>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>項目</th><th>いまの扱い</th><th></th></tr></thead>
+  <tbody>
+    <tr><td>解決の 3 規則</td><td>URI スキームつきは URL。<code>/</code> 始まりはバンドルルートから。ほかはそのファイルのディレクトリから</td><td><span class="pill ok">確かめる</span></td></tr>
+    <tr><td>バンドルの外</td><td>ルートより上へ出る値は external。ローカルから読まない</td><td><span class="pill ok">確かめる</span></td></tr>
+    <tr><td>percent-encoding</td><td><code>%20</code> などを解いて解決する。<code>+</code> は空白ではない</td><td><span class="pill ok">確かめる</span></td></tr>
+    <tr><td><code>#fragment</code></td><td>除いてから解決する</td><td><span class="pill ok">確かめる</span></td></tr>
+    <tr><td>大文字小文字</td><td>区別する</td><td><span class="pill ok">確かめる</span></td></tr>
+    <tr><td>パスフィールド</td><td><code>resource</code>、<code>sources[].resource</code>、<code>computation</code>、<code>executor.resource</code>、<code>attester.resource</code>、<code>superseded_by</code> を同じ規則で解決する</td><td><span class="pill ok">確かめる</span></td></tr>
+    <tr><td>リンクになるもの</td><td><code>[text](target)</code> と参照スタイルだけ。画像、コードの中、ウィキリンクは辺にならない</td><td><span class="pill ok">確かめる</span></td></tr>
+    <tr><td>壊れたリンク</td><td>拒否しない。辺にもならない</td><td><span class="pill ok">確かめる</span></td></tr>
+    <tr><td><code>?query</code> の付いた値</td><td>どう解決するか</td><td><span class="pill skip">問わない</span></td></tr>
+    <tr><td><code>//host/path</code>、<code>%2F</code></td><td>扱いがあいまいな値</td><td><span class="pill skip">問わない</span></td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2>アクター <span class="pill">§7</span></h2>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>項目</th><th>いまの扱い</th><th></th></tr></thead>
+  <tbody>
+    <tr><td><code>human:</code></td><td>これだけが human-reviewed を与える</td><td><span class="pill ok">確かめる</span></td></tr>
+    <tr><td><code>team:</code>、<code>process:</code>、<code>名前/版</code></td><td>human ではない(machine-confirmed)</td><td><span class="pill ok">確かめる</span></td></tr>
+    <tr><td>未知のスキーム</td><td>受け入れて、human でないものとして扱う</td><td><span class="pill ok">確かめる</span></td></tr>
+    <tr><td><code>HUMAN:</code>、id が空の <code>human:</code></td><td>human とみなすか</td><td><span class="pill skip">問わない</span></td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2>index.md と log.md <span class="pill">§8〜9</span></h2>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>項目</th><th>いまの扱い</th><th></th></tr></thead>
+  <tbody>
+    <tr><td>ルートの <code>index.md</code></td><td>frontmatter を持ってよい。YAML のマッピングであること</td><td><span class="pill ok">確かめる</span></td></tr>
+    <tr><td>サブディレクトリの <code>index.md</code></td><td>frontmatter を持たない</td><td><span class="pill ok">確かめる</span></td></tr>
+    <tr><td><code>index.md</code> の作り直し</td><td>ルートの既存の frontmatter を保つ</td><td><span class="pill ok">確かめる</span></td></tr>
+    <tr><td><code>okf_version</code></td><td>ルートの <code>index.md</code> に引用符付きで書く。知らない版でも拒否しない</td><td><span class="pill warn">警告</span></td></tr>
+    <tr><td><code>log.md</code></td><td>frontmatter を持たない</td><td><span class="pill ok">確かめる</span></td></tr>
+    <tr><td><code>log.md</code> の並び</td><td>新しい日付が先</td><td><span class="pill ok">確かめる</span></td></tr>
+    <tr><td><code>index.md</code> の本文の形</td><td>見出しやエントリの書き方</td><td><span class="pill skip">問わない</span></td></tr>
+  </tbody>
+</table>
+</div>
+
+<h3>log.md の日付見出し</h3>
+<p>仕様は「日付見出しは <code>YYYY-MM-DD</code>」と定めています。日付に見える見出しのうち、この形でないものを不適合にします。</p>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>見出し</th><th>理由</th><th></th></tr></thead>
+  <tbody>
+    <tr><td><code>## 2026-05-22</code></td><td>正しい形</td><td><span class="pill ok">適合</span></td></tr>
+    <tr><td><code>## 2026/05/22</code></td><td>スラッシュ区切り</td><td><span class="pill">不適合</span></td></tr>
+    <tr><td><code>## 2026.05.22</code></td><td>ドット区切り</td><td><span class="pill">不適合</span></td></tr>
+    <tr><td><code>## 22-05-2026</code></td><td>日月年の順</td><td><span class="pill">不適合</span></td></tr>
+    <tr><td><code>## 2026-5-22</code></td><td>ゼロ埋めなし</td><td><span class="pill">不適合</span></td></tr>
+    <tr><td><code>## 26-05-22</code></td><td>2 桁の年</td><td><span class="pill">不適合</span></td></tr>
+    <tr><td><code>## 2026-05/22</code></td><td>区切りの混在</td><td><span class="pill">不適合</span></td></tr>
+    <tr><td><code>## 1.2.3</code>、<code>## 10.12.01</code></td><td>版番号と区別できない</td><td><span class="pill skip">問わない</span></td></tr>
+    <tr><td><code>## Notes</code></td><td>日付ではない見出し</td><td><span class="pill skip">問わない</span></td></tr>
+    <tr><td><code>## 2026-02-30</code></td><td>形は正しいが存在しない日付</td><td><span class="pill skip">問わない</span></td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2>Attested Computation <span class="pill">§10</span></h2>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>項目</th><th>いまの扱い</th><th></th></tr></thead>
+  <tbody>
+    <tr><td><code>runtime</code>、<code>attester</code></td><td>どちらかがなければ attested と表示しない</td><td><span class="pill ok">確かめる</span></td></tr>
+    <tr><td>computation の場所</td><td><code>computation</code> のパスが指すファイル。なければ本文の <code>Computation</code> 見出しの最初のコードブロック</td><td><span class="pill ok">確かめる</span></td></tr>
+    <tr><td>computation がない</td><td>missing。attest できない。本文で代用しない</td><td><span class="pill ok">確かめる</span></td></tr>
+    <tr><td><code>parameters</code></td><td><code>name</code> と <code>type</code> のないエントリは無視。<code>required</code> の既定は <code>false</code></td><td><span class="pill ok">確かめる</span></td></tr>
+    <tr><td><code>executor.receipt</code></td><td>宣言したフィールド名を読む</td><td><span class="pill ok">確かめる</span></td></tr>
+    <tr><td><code>executor</code> がない</td><td>attest できるとみなすか</td><td><span class="pill skip">問わない</span></td></tr>
+    <tr><td>実行時の attestation</td><td>実際に実行して照合すること</td><td><span class="pill skip">問わない</span></td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2>欠けた値と変わった形 <span class="pill">§11.2</span></h2>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>項目</th><th>いまの扱い</th><th></th></tr></thead>
+  <tbody>
+    <tr><td>欠落と同じ形</td><td><code>null</code>、<code>~</code>、<code>""</code>、<code>[]</code> はキーがないのと同じ。19 のフィールドで確かめる</td><td><span class="pill ok">確かめる</span></td></tr>
+    <tr><td>リストに 1 つの値</td><td><code>tags</code>、<code>sources</code>、<code>verified</code>、<code>parameters</code> は要素 1 つのリストとして読む</td><td><span class="pill ok">確かめる</span></td></tr>
+    <tr><td>拒否しないもの</td><td>省略可能な項目の欠落、未知の <code>type</code>、未知のキー、壊れたリンク、<code>index.md</code> がないこと</td><td><span class="pill ok">確かめる</span></td></tr>
+    <tr><td>警告があるバンドル</td><td>適合のまま</td><td><span class="pill ok">確かめる</span></td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2>書き込み側 <span class="pill">層 D</span></h2>
+<p>frontmatter の項目を 1 つ変える、概念を作る、<code>index.md</code> を作り直す、の 3 つの操作の後で、次を共通で確かめます。</p>
+<ul>
+  <li>書いた概念が UTF-8 で、区切りの行が正しく、frontmatter がマッピングである</li>
+  <li>重複キーがない</li>
+  <li>未知のキーとその値が、どの階層でも残っている</li>
+  <li>書いたリンクとパスが percent-encoding されている</li>
+  <li>書いた後のバンドルが適合する</li>
+</ul>
+<div class="note"><p>書き込み操作の副作用は問いません。本文を消す、無関係なファイルを消す、<code>index.md</code> を実際には作り直さない、といった実装はこのスイートを通ります。仕様はファイルの形式を定めるもので、ここは CLI 自身のテストで確かめる範囲です。</p></div>
+
+</main>
+</body>
+</html>
