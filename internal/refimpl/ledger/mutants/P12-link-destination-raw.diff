@@ -1,0 +1,19 @@
+# id: P12
+# section: §6.1
+# source: claude-review3
+# expect: kill
+# desc: link-destination-raw
+--- markdown.go
++++ markdown.go
+@@ -32,9 +32,8 @@
+ 	_ = ast.Walk(parseBody(body), func(n ast.Node, entering bool) (ast.WalkStatus, error) {
+ 		if l, ok := n.(*ast.Link); ok && entering {
+ 			// CommonMark: destination のバックスラッシュエスケープと文字参照を解く
+-			d := util.UnescapePunctuations(append([]byte(nil), l.Destination...))
+-			d = util.ResolveNumericReferences(d)
+-			d = util.ResolveEntityNames(d)
++			d := append([]byte(nil), l.Destination...)
++			_ = util.ResolveEntityNames
+ 			out = append(out, string(d))
+ 		}
+ 		return ast.WalkContinue, nil

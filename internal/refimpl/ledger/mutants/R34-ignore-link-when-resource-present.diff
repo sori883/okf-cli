@@ -1,0 +1,16 @@
+# id: R34
+# section: §6.4
+# source: codex-review3
+# expect: kill
+# desc: ignore-link-when-resource-present
+--- consumer.go
++++ consumer.go
+@@ -91,7 +91,7 @@
+ 
+ // refs は概念のリンク先とパスフィールドの値(§6.4)。
+ func refs(d doc) []string {
+-	out := links(d.body)
++	out := links(d.body); if !absent(get(d.fm,"resource")) { out=nil }
+ 	for _, n := range []*yaml.Node{
+ 		get(d.fm, "resource"),
+ 		get(d.fm, "superseded_by"),

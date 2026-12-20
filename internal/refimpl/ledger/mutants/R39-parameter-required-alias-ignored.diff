@@ -1,0 +1,16 @@
+# id: R39
+# section: §4,10.2
+# source: codex-review3
+# expect: kill
+# desc: parameter-required-alias-ignored
+--- consumer.go
++++ consumer.go
+@@ -153,7 +153,7 @@
+ 		if !ok1 || !ok2 {
+ 			continue
+ 		}
+-		req := get(p, "required")
++		req := get(p, "required"); for j:=0;j+1<len(p.Content);j+=2 { if p.Content[j].Value=="required" && p.Content[j+1].Kind==yaml.AliasNode { req=nil } }
+ 		c.Parameters = append(c.Parameters, okfconformance.Parameter{
+ 			Name: name, Type: typ,
+ 			Required: req != nil && req.Tag == "!!bool" && strings.EqualFold(req.Value, "true"),

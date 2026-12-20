@@ -1,0 +1,16 @@
+# id: M06
+# section: §4
+# source: codex
+# expect: kill
+# desc: trim-opening-delimiter
+--- bundle.go
++++ bundle.go
+@@ -99,7 +99,7 @@
+ // has は 1 行目がちょうど `---` か。閉じの行がなければ err。
+ func splitFrontmatter(src []byte) (fm, body []byte, has bool, err error) {
+ 	lines := bytes.SplitAfter(src, []byte("\n"))
+-	if string(bytes.TrimRight(lines[0], "\n")) != "---" {
++	if strings.TrimSpace(string(lines[0])) != "---" {
+ 		return nil, src, false, nil
+ 	}
+ 	off := len(lines[0])

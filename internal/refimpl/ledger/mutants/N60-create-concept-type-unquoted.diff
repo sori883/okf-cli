@@ -1,0 +1,16 @@
+# id: N60
+# section: §4
+# source: claude
+# expect: kill
+# desc: 型名を引用符なしで書く
+--- checker.go
++++ checker.go
+@@ -165,7 +165,7 @@
+ 	if err != nil {
+ 		return err
+ 	}
+-	_, err = f.WriteString("---\ntype: " + quote(typ) + "\n---\n")
++	_, err = f.WriteString("---\ntype: " + typ + "\n---\n")
+ 	return errors.Join(err, f.Close())
+ }
+ 

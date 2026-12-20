@@ -1,0 +1,19 @@
+# id: N17
+# section: §12.1
+# source: claude
+# expect: kill
+# desc: okf_version 0.3 のバンドルにも、ルートからの解決のフォールバックを使う
+--- consumer.go
++++ consumer.go
+@@ -76,6 +76,11 @@
+ 		snap.Concepts[conceptID(d.rel)] = readConcept(b, d, now)
+ 		for _, ref := range refs(d) {
+ 			r := resolve(d.rel, ref)
++			if r.Kind == okfconformance.ResolvedInBundle && !isConceptPath[r.Path] && !strings.HasPrefix(ref, "/") {
++				if rr := resolve("index.md", ref); rr.Kind == okfconformance.ResolvedInBundle && isConceptPath[rr.Path] {
++					r = rr
++				}
++			}
+ 			if r.Kind != okfconformance.ResolvedInBundle || !isConceptPath[r.Path] {
+ 				continue
+ 			}

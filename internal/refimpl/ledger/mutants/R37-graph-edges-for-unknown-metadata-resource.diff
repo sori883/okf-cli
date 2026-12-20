@@ -1,0 +1,16 @@
+# id: R37
+# section: §6.4
+# source: codex-review3
+# expect: kill
+# desc: graph-edges-for-unknown-metadata-resource
+--- consumer.go
++++ consumer.go
+@@ -93,7 +93,7 @@
+ func refs(d doc) []string {
+ 	out := links(d.body)
+ 	for _, n := range []*yaml.Node{
+-		get(d.fm, "resource"),
++		get(d.fm, "resource"), get(get(d.fm,"x-acme-meta"),"resource"),
+ 		get(d.fm, "superseded_by"),
+ 		get(d.fm, "computation"),
+ 		get(get(d.fm, "executor"), "resource"),

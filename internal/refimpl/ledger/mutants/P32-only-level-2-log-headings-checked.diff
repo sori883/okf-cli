@@ -1,0 +1,16 @@
+# id: P32
+# section: §9
+# source: claude-review3
+# expect: kill
+# desc: only-level-2-log-headings-checked
+--- markdown.go
++++ markdown.go
+@@ -107,7 +107,7 @@
+ 	prev := ""
+ 	doc := parseBody(body)
+ 	for n := doc.FirstChild(); n != nil; n = n.NextSibling() {
+-		if h, ok := n.(*ast.Heading); ok {
++		if h, ok := n.(*ast.Heading); ok && h.Level == 2 {
+ 			txt := inlineText(h, body)
+ 			if dateLike.MatchString(txt) && !fullDate.MatchString(txt) {
+ 				bad = append(bad, txt)

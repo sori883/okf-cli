@@ -1,0 +1,16 @@
+# id: P36
+# section: §4.1
+# source: claude-review3
+# expect: kill
+# desc: create-concept-type-unquoted
+--- checker.go
++++ checker.go
+@@ -165,7 +165,7 @@
+ 	if err != nil {
+ 		return err
+ 	}
+-	_, err = f.WriteString("---\ntype: " + quote(typ) + "\n---\n")
++	_, err = f.WriteString("---\ntype: " + typ + "\n---\n")
+ 	return errors.Join(err, f.Close())
+ }
+ 

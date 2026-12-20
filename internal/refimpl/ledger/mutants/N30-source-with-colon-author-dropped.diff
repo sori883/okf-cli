@@ -1,0 +1,17 @@
+# id: N30
+# section: §7
+# source: claude
+# expect: kill
+# desc: author にスキームのない値を持つエントリ以外を捨てる
+--- consumer.go
++++ consumer.go
+@@ -132,6 +132,9 @@
+ 		if !ok {
+ 			continue
+ 		}
++		if a, ok := scalar(get(s, "author")); ok && strings.Contains(a, ":") && !strings.HasPrefix(a, "human:") {
++			continue
++		}
+ 		id, _ := scalar(get(s, "id"))
+ 		src := okfconformance.Source{ID: id, Resource: res}
+ 		if n, ok := coreInt(get(s, "usage_count")); ok {

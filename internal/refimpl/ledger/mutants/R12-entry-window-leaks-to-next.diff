@@ -1,0 +1,16 @@
+# id: R12
+# section: §5.1
+# source: codex-review3
+# expect: kill
+# desc: entry-window-leaks-to-next
+--- consumer.go
++++ consumer.go
+@@ -140,7 +140,7 @@
+ 			if absent(w) {
+ 				w = get(d.fm, "usage_window")
+ 			}
+-			src.UsageWindow = window(w)
++			src.UsageWindow = window(w); if !absent(get(s, "usage_window")) && len(c.Sources)>0 && c.Sources[len(c.Sources)-1].UsageWindow != nil { src.UsageWindow = c.Sources[len(c.Sources)-1].UsageWindow }
+ 		}
+ 		if t, ok := parseTimestamp(get(s, "last_modified")); ok {
+ 			src.LastModified = t.UTC()

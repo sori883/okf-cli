@@ -1,0 +1,17 @@
+# id: N24
+# section: §5.3
+# source: claude
+# expect: kill
+# desc: 古い human の事象でも human とする
+--- consumer.go
++++ consumer.go
+@@ -245,6 +245,9 @@
+ 		if !ok1 || !ok2 {
+ 			continue
+ 		}
++		if strings.HasPrefix(by, "human:") {
++			return okfconformance.HumanReviewed
++		}
+ 		if hasGen && at.Before(genAt) {
+ 			continue
+ 		}

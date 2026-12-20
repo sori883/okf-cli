@@ -1,0 +1,16 @@
+# id: M64
+# section: §5,5.1
+# source: codex
+# expect: kill
+# desc: skip-native-window-timestamps
+--- consumer.go
++++ consumer.go
+@@ -196,7 +196,7 @@
+ 
+ // window は usage_window の { from, to }。読めなければ nil。
+ func window(n *yaml.Node) *okfconformance.Window {
+-	from, ok1 := parseTimestamp(get(n, "from"))
++	if f := get(n,"from"); f != nil && f.Tag == "!!timestamp" { return nil }; if t := get(n,"to"); t != nil && t.Tag == "!!timestamp" { return nil }; from, ok1 := parseTimestamp(get(n, "from"))
+ 	to, ok2 := parseTimestamp(get(n, "to"))
+ 	if !ok1 || !ok2 {
+ 		return nil

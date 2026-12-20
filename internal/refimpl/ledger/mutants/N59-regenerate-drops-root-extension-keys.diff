@@ -1,0 +1,22 @@
+# id: N59
+# section: §8.1
+# source: claude
+# expect: kill
+# desc: index.md を作り直すときに、ルートの frontmatter の x- キーを落とす
+--- checker.go
++++ checker.go
+@@ -179,7 +179,13 @@
+ 	fm := []byte("okf_version: \"0.3\"\n")
+ 	if data, ok := b.read("index.md"); ok {
+ 		if old, _, has, err := splitFrontmatter(data); has && err == nil {
+-			fm = old
++			var keep []string
++			for _, l := range strings.SplitAfter(string(old), "\n") {
++				if !strings.HasPrefix(l, "x-") {
++					keep = append(keep, l)
++				}
++			}
++			fm = []byte(strings.Join(keep, ""))
+ 		}
+ 	}
+ 	var sb strings.Builder

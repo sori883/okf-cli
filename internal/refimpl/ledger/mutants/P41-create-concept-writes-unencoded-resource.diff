@@ -1,0 +1,16 @@
+# id: P41
+# section: §6,6.2
+# source: claude-review3
+# expect: kill
+# desc: create-concept-writes-unencoded-resource
+--- checker.go
++++ checker.go
+@@ -165,7 +165,7 @@
+ 	if err != nil {
+ 		return err
+ 	}
+-	_, err = f.WriteString("---\ntype: " + quote(typ) + "\n---\n")
++	_, err = f.WriteString("---\ntype: " + quote(typ) + "\nresource: \"../my concept.md\"\n---\n")
+ 	return errors.Join(err, f.Close())
+ }
+ 

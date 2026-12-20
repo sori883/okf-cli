@@ -1,0 +1,25 @@
+# id: Q05
+# section: §6
+# source: claude-review3
+# expect: pass
+# desc: index-links-percent-encode-all-non-unreserved
+--- checker.go
++++ checker.go
+@@ -215,7 +215,16 @@
+ func escapePath(p string) string {
+ 	segs := strings.Split(p, "/")
+ 	for i, s := range segs {
+-		segs[i] = url.PathEscape(s)
++		var b strings.Builder
++		for _, c := range []byte(s) {
++			if c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || strings.IndexByte("-._~", c) >= 0 {
++				b.WriteByte(c)
++			} else {
++				fmt.Fprintf(&b, "%%%02X", c)
++			}
++		}
++		segs[i] = b.String()
++		_ = url.PathEscape
+ 	}
+ 	return strings.Join(segs, "/")
+ }

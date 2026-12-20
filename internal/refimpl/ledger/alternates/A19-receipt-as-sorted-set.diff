@@ -1,0 +1,24 @@
+# id: A19
+# section: §10.2
+# source: claude
+# expect: pass
+# desc: receipt の重複を除き、並べ替える
+--- consumer.go
++++ consumer.go
+@@ -1,6 +1,7 @@
+ package refimpl
+ 
+ import (
++	"slices"
+ 	"net/url"
+ 	"path"
+ 	"regexp"
+@@ -166,6 +167,8 @@
+ 			c.Receipt = append(c.Receipt, v)
+ 		}
+ 	}
++	slices.Sort(c.Receipt)
++	c.Receipt = slices.Compact(c.Receipt)
+ 	_, hasRuntime := scalar(get(d.fm, "runtime"))
+ 	c.Attestable = typ == "Attested Computation" && hasRuntime && !absent(get(d.fm, "attester")) && c.Computation != nil
+ 	return c

@@ -1,0 +1,17 @@
+# id: A41
+# section: §4,8.1
+# source: codex-review3
+# expect: pass
+# skip-should: true
+# desc: nonspecific-string-tag — SHOULD NOT re-serialize(A37 は SHOULD quote)に当たるので MUST だけで流す
+--- checker.go
++++ checker.go
+@@ -140,7 +140,7 @@
+ 	} else {
+ 		lines = append(lines, newLine)
+ 	}
+-	return []byte("---\n" + strings.Join(lines, "") + "---\n" + string(body)), nil
++	return []byte("---\n" + strings.Replace(strings.Join(lines, ""), "x-acme-owner: finance", "x-acme-owner: ! finance",1) + "---\n" + string(body)), nil
+ }
+ 
+ // CreateConcept は okfconformance.Producer を満たす。予約ファイル名は断る(§3.1)。

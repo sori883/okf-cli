@@ -1,0 +1,16 @@
+# id: R01
+# section: §3.2
+# source: codex-review3
+# expect: kill
+# desc: dot-directories-only
+--- bundle.go
++++ bundle.go
+@@ -41,7 +41,7 @@
+ 		if p == root {
+ 			return nil
+ 		}
+-		if strings.HasPrefix(d.Name(), ".") {
++		if d.IsDir() && strings.HasPrefix(d.Name(), ".") {
+ 			if d.IsDir() {
+ 				return filepath.SkipDir
+ 			}

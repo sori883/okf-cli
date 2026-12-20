@@ -1,0 +1,16 @@
+# id: M22
+# section: §5.3
+# source: codex
+# expect: kill
+# desc: equal-event-not-current
+--- consumer.go
++++ consumer.go
+@@ -239,7 +239,7 @@
+ 		if !ok1 || !ok2 {
+ 			continue
+ 		}
+-		if hasGen && at.Before(genAt) {
++		if hasGen && !at.After(genAt) {
+ 			continue
+ 		}
+ 		if strings.HasPrefix(by, "human:") {

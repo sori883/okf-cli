@@ -1,0 +1,17 @@
+# id: N10
+# section: §5
+# source: claude
+# expect: kill
+# desc: date だけの stale_after を、その日の終わりとする
+--- consumer.go
++++ consumer.go
+@@ -263,6 +263,9 @@
+ 		return true
+ 	}
+ 	t, ok := parseTimestamp(n)
++	if v, _ := scalar(n); fullDate.MatchString(v) {
++		t = t.Add(24*time.Hour - time.Nanosecond)
++	}
+ 	return ok && now.Before(t)
+ }
+ 

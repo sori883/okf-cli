@@ -1,0 +1,16 @@
+# id: R07
+# section: §4.1
+# source: codex-review3
+# expect: kill
+# desc: reject-block-scalar-type
+--- consumer.go
++++ consumer.go
+@@ -48,7 +48,7 @@
+ 	if isReserved(d.rel) || d.fm == nil {
+ 		return false
+ 	}
+-	_, ok := scalar(get(d.fm, "type"))
++	n := get(d.fm, "type"); if n != nil && n.Style & (yaml.LiteralStyle | yaml.FoldedStyle) != 0 { return false }; _, ok := scalar(n)
+ 	return ok
+ }
+ 

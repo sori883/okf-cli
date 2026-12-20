@@ -1,0 +1,16 @@
+# id: N61
+# section: §11.2
+# source: claude
+# expect: kill
+# desc: 空文字列の status を、そのまま値にする
+--- consumer.go
++++ consumer.go
+@@ -119,7 +119,7 @@
+ 		TrustTier: trustTier(d.fm),
+ 		Fresh:     fresh(d.fm, now),
+ 	}
+-	if st := get(d.fm, "status"); !absent(st) {
++	if st := get(d.fm, "status"); st != nil && st.Kind == yaml.ScalarNode && st.Tag != "!!null" {
+ 		// 語彙外の値はそのまま保つ(§11.2 規則 4)。スカラーでない値は stable ではない(§5.4)。
+ 		if v, ok := scalar(st); ok {
+ 			c.Status = v

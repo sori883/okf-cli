@@ -1,0 +1,16 @@
+# id: A32
+# section: §4,8.1
+# source: codex-review3
+# expect: pass
+# desc: regenerate-add-metadata-if-missing
+--- checker.go
++++ checker.go
+@@ -179,7 +179,7 @@
+ 	fm := []byte("okf_version: \"0.3\"\n")
+ 	if data, ok := b.read("index.md"); ok {
+ 		if old, _, has, err := splitFrontmatter(data); has && err == nil {
+-			fm = old
++			fm = append(append([]byte{},old...), []byte("x-acme-generator: refimpl\n")...)
+ 		}
+ 	}
+ 	var sb strings.Builder

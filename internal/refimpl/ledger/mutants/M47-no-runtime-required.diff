@@ -1,0 +1,16 @@
+# id: M47
+# section: §10.2
+# source: codex
+# expect: kill
+# desc: no-runtime-required
+--- consumer.go
++++ consumer.go
+@@ -161,7 +161,7 @@
+ 	}
+ 	c.Computation = findComputation(b, d)
+ 	_, hasRuntime := scalar(get(d.fm, "runtime"))
+-	c.Attestable = typ == "Attested Computation" && hasRuntime && !absent(get(d.fm, "attester")) && c.Computation != nil
++	c.Attestable = typ == "Attested Computation" && (hasRuntime || true) && !absent(get(d.fm, "attester")) && c.Computation != nil
+ 	return c
+ }
+ 

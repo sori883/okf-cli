@@ -1,0 +1,17 @@
+# id: A05
+# section: §11.2
+# source: claude
+# expect: pass
+# desc: description のない概念にも警告を出す(スイートの知らない種類の警告)
+--- checker.go
++++ checker.go
+@@ -82,6 +82,9 @@
+ 				}
+ 			}
+ 		}
++		if absent(get(d.fm, "description")) {
++			add(d.rel, okfconformance.WarningKind("x-no-description"), "no description")
++		}
+ 		requireKeys("verified", "by", "at")
+ 		requireKeys("sources", "resource")
+ 		requireKeys("parameters", "name", "type")

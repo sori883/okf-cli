@@ -1,0 +1,18 @@
+# id: N64
+# section: §10.2
+# source: claude
+# expect: kill
+# desc: 既知の runtime だけを値にする
+--- consumer.go
++++ consumer.go
+@@ -160,7 +160,9 @@
+ 		})
+ 	}
+ 	c.Computation = findComputation(b, d)
+-	c.Runtime, _ = scalar(get(d.fm, "runtime"))
++	if v, _ := scalar(get(d.fm, "runtime")); v == "bigquery" {
++		c.Runtime = v
++	}
+ 	for _, r := range list(get(get(d.fm, "executor"), "receipt")) {
+ 		if v, ok := scalar(r); ok {
+ 			c.Receipt = append(c.Receipt, v)

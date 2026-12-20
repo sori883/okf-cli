@@ -1,0 +1,16 @@
+# id: R02
+# section: §2,3.2
+# source: codex-review3
+# expect: kill
+# desc: md-suffix-stripped-twice
+--- consumer.go
++++ consumer.go
+@@ -52,7 +52,7 @@
+ 	return ok
+ }
+ 
+-func conceptID(rel string) string { return strings.TrimSuffix(rel, ".md") }
++func conceptID(rel string) string { return strings.TrimSuffix(strings.TrimSuffix(rel, ".md"), ".md") }
+ 
+ // Read は okfconformance.Consumer を満たす。
+ func (*Impl) Read(root string, now time.Time) (*okfconformance.Snapshot, error) {

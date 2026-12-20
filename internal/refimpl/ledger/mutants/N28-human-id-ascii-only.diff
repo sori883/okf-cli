@@ -1,0 +1,16 @@
+# id: N28
+# section: §7
+# source: claude
+# expect: kill
+# desc: ASCII でない id の human を human としない
+--- consumer.go
++++ consumer.go
+@@ -248,7 +248,7 @@
+ 		if hasGen && at.Before(genAt) {
+ 			continue
+ 		}
+-		if strings.HasPrefix(by, "human:") {
++		if strings.HasPrefix(by, "human:") && strings.ToValidUTF8(by, "") == by && len([]rune(by)) == len(by) {
+ 			return okfconformance.HumanReviewed
+ 		}
+ 		tier = okfconformance.MachineConfirmed

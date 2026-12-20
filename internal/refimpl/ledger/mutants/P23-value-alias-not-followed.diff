@@ -1,0 +1,16 @@
+# id: P23
+# section: §4,11.2
+# source: claude-review3
+# expect: kill
+# desc: value-alias-not-followed
+--- bundle.go
++++ bundle.go
+@@ -135,7 +135,7 @@
+ 	}
+ 	for i := 0; i+1 < len(m.Content); i += 2 {
+ 		if m.Content[i].Value == key {
+-			return deref(m.Content[i+1])
++			return m.Content[i+1]
+ 		}
+ 	}
+ 	return nil

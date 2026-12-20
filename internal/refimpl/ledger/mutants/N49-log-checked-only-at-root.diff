@@ -1,0 +1,16 @@
+# id: N49
+# section: §9
+# source: claude
+# expect: kill
+# desc: バンドルルートの log.md だけを確かめる
+--- checker.go
++++ checker.go
+@@ -39,7 +39,7 @@
+ 			}
+ 		}
+ 		switch base := path.Base(rel); {
+-		case base == "log.md":
++		case rel == "log.md":
+ 			if has {
+ 				add(rel, "log.md has frontmatter")
+ 			}

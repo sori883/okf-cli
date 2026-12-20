@@ -1,0 +1,23 @@
+# id: P28
+# section: §5
+# source: claude-review3
+# expect: kill
+# desc: impossible-date-normalized
+--- bundle.go
++++ bundle.go
+@@ -193,8 +193,13 @@
+ 		return time.Time{}, false
+ 	}
+ 	if fullDate.MatchString(v) {
+-		t, err := time.Parse(time.DateOnly, v)
+-		return t, err == nil
++		var ns [3]int
++		for i, p := range strings.Split(v, "-") {
++			for _, c := range p {
++				ns[i] = ns[i]*10 + int(c-'0')
++			}
++		}
++		return time.Date(ns[0], time.Month(ns[1]), ns[2], 0, 0, 0, 0, time.UTC), true
+ 	}
+ 	if m := dateTime.FindStringSubmatch(v); m != nil {
+ 		// RFC 3339 の time-numoffset: 時は 00–23、分は 00–59

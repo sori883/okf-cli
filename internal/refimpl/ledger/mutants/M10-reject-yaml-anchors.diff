@@ -1,0 +1,17 @@
+# id: M10
+# section: §4,11.1
+# source: codex
+# expect: kill
+# desc: reject-yaml-anchors
+--- bundle.go
++++ bundle.go
+@@ -124,7 +124,8 @@
+ 	if doc.Content[0].Kind != yaml.MappingNode {
+ 		return nil, errors.New("frontmatter is not a mapping")
+ 	}
+-	return doc.Content[0], nil
++	for _, node := range doc.Content[0].Content { if node.Anchor != "" || node.Kind == yaml.AliasNode { return nil, errors.New("anchors unsupported") } }
++    return doc.Content[0], nil
+ }
+ 
+ // get はマッピングからキーの値を返す。

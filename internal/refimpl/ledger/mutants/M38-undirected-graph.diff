@@ -1,0 +1,16 @@
+# id: M38
+# section: §6.4
+# source: codex
+# expect: kill
+# desc: undirected-graph
+--- consumer.go
++++ consumer.go
+@@ -82,7 +82,7 @@
+ 			e := okfconformance.Edge{From: conceptID(d.rel), To: conceptID(r.Path)}
+ 			if !seen[e] {
+ 				seen[e] = true
+-				snap.Edges = append(snap.Edges, e)
++				snap.Edges = append(snap.Edges, e, okfconformance.Edge{From:e.To, To:e.From})
+ 			}
+ 		}
+ 	}

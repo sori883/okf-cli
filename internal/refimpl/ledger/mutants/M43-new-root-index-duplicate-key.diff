@@ -1,0 +1,16 @@
+# id: M43
+# section: §4,8.1
+# source: codex
+# expect: kill
+# desc: new-root-index-duplicate-key
+--- checker.go
++++ checker.go
+@@ -176,7 +176,7 @@
+ 	if err != nil {
+ 		return err
+ 	}
+-	fm := []byte("okf_version: \"0.3\"\n")
++	fm := []byte("okf_version: \"0.3\"\nokf_version: \"0.3\"\n")
+ 	if data, ok := b.read("index.md"); ok {
+ 		if old, _, has, err := splitFrontmatter(data); has && err == nil {
+ 			fm = old

@@ -1,0 +1,16 @@
+# id: N54
+# section: §9
+# source: claude
+# expect: kill
+# desc: 空のマッピングの frontmatter を log.md に許す
+--- checker.go
++++ checker.go
+@@ -40,7 +40,7 @@
+ 		}
+ 		switch base := path.Base(rel); {
+ 		case base == "log.md":
+-			if has {
++			if has && strings.TrimSpace(string(fm)) != "{}" {
+ 				add(rel, "log.md has frontmatter")
+ 			}
+ 			for _, h := range badLogHeadings(body) {

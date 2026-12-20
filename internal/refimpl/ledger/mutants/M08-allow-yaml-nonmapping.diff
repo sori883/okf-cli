@@ -1,0 +1,16 @@
+# id: M08
+# section: §4,11.1
+# source: codex
+# expect: kill
+# desc: allow-yaml-nonmapping
+--- bundle.go
++++ bundle.go
+@@ -121,7 +121,7 @@
+ 	if len(doc.Content) == 0 {
+ 		return &yaml.Node{Kind: yaml.MappingNode}, nil
+ 	}
+-	if doc.Content[0].Kind != yaml.MappingNode {
++	if false && doc.Content[0].Kind != yaml.MappingNode {
+ 		return nil, errors.New("frontmatter is not a mapping")
+ 	}
+ 	return doc.Content[0], nil

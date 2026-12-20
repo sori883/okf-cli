@@ -1,0 +1,16 @@
+# id: M29
+# section: §5.5
+# source: codex
+# expect: kill
+# desc: malformed-collection-stale-is-absent
+--- consumer.go
++++ consumer.go
+@@ -253,7 +253,7 @@
+ // fresh は §5.5。
+ func fresh(fm *yaml.Node, now time.Time) bool {
+ 	n := get(fm, "stale_after")
+-	if absent(n) {
++	if absent(n) || n.Kind != yaml.ScalarNode {
+ 		return true
+ 	}
+ 	t, ok := parseTimestamp(n)

@@ -1,0 +1,15 @@
+# id: N12
+# section: §6.4
+# source: claude
+# expect: kill
+# desc: superseded_by を辺にしない
+--- consumer.go
++++ consumer.go
+@@ -94,7 +94,6 @@
+ 	out := links(d.body)
+ 	for _, n := range []*yaml.Node{
+ 		get(d.fm, "resource"),
+-		get(d.fm, "superseded_by"),
+ 		get(d.fm, "computation"),
+ 		get(get(d.fm, "executor"), "resource"),
+ 		get(get(d.fm, "attester"), "resource"),

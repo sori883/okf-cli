@@ -1,0 +1,16 @@
+# id: R59
+# section: §11.1
+# source: codex-review3
+# expect: kill
+# desc: validator-reject-asset-frontmatter
+--- checker.go
++++ checker.go
+@@ -24,7 +24,7 @@
+ 	add := func(rel, reason string) {
+ 		vs = append(vs, okfconformance.Violation{File: rel, Reason: reason})
+ 	}
+-	files := b.mdFiles()
++	var files []string; for f:=range b.files { files=append(files,f) }
+ 	slices.Sort(files)
+ 	for _, rel := range files {
+ 		data, _ := b.read(rel)

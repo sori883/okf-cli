@@ -1,0 +1,19 @@
+# id: N34
+# section: §6.1
+# source: claude
+# expect: kill
+# desc: 強調の中のリンクを数えない
+--- markdown.go
++++ markdown.go
+@@ -31,6 +31,11 @@
+ 	var out []string
+ 	_ = ast.Walk(parseBody(body), func(n ast.Node, entering bool) (ast.WalkStatus, error) {
+ 		if l, ok := n.(*ast.Link); ok && entering {
++			for p := n.Parent(); p != nil; p = p.Parent() {
++				if p.Kind() == ast.KindEmphasis {
++					return ast.WalkContinue, nil
++				}
++			}
+ 			// CommonMark: destination のバックスラッシュエスケープと文字参照を解く
+ 			d := util.UnescapePunctuations(append([]byte(nil), l.Destination...))
+ 			d = util.ResolveNumericReferences(d)

@@ -1,0 +1,16 @@
+# id: M26
+# section: §5.4,3.2
+# source: codex
+# expect: kill
+# desc: drop-deprecated-concepts
+--- consumer.go
++++ consumer.go
+@@ -63,7 +63,7 @@
+ 	snap := &okfconformance.Snapshot{Concepts: map[string]okfconformance.Concept{}}
+ 	var concepts []doc
+ 	for _, d := range loadDocs(b) {
+-		if d.isConcept() {
++		if st, _ := scalar(get(d.fm, "status")); d.isConcept() && st != "deprecated" {
+ 			concepts = append(concepts, d)
+ 		}
+ 	}

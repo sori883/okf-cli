@@ -1,0 +1,16 @@
+# id: M49
+# section: §10.2
+# source: codex
+# expect: kill
+# desc: parameters-default-required
+--- consumer.go
++++ consumer.go
+@@ -156,7 +156,7 @@
+ 		req := get(p, "required")
+ 		c.Parameters = append(c.Parameters, okfconformance.Parameter{
+ 			Name: name, Type: typ,
+-			Required: req != nil && req.Tag == "!!bool" && strings.EqualFold(req.Value, "true"),
++			Required: req == nil || (req.Tag == "!!bool" && strings.EqualFold(req.Value, "true")),
+ 		})
+ 	}
+ 	c.Computation = findComputation(b, d)

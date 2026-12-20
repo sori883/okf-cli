@@ -1,0 +1,17 @@
+# id: A02
+# section: §11.1
+# source: claude
+# expect: pass
+# desc: 最初の違反だけを報告する
+--- checker.go
++++ checker.go
+@@ -52,6 +52,9 @@
+ 			}
+ 		}
+ 	}
++	if len(vs) > 1 {
++		vs = vs[:1]
++	}
+ 	return okfconformance.BundleReport{Conformant: len(vs) == 0, Violations: vs}, nil
+ }
+ 

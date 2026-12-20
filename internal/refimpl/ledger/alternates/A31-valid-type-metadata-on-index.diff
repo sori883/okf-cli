@@ -1,0 +1,16 @@
+# id: A31
+# section: §4,8.1
+# source: codex-review3
+# expect: excluded
+# desc: valid-type-metadata-on-index — 対象外: CreateConcept("index") でルートの index.md に type を持つ frontmatter を書く。予約ファイル名で概念を作ること(§3.1 Producers MUST NOT use them for concepts)なので、正しい代替実装ではない
+--- checker.go
++++ checker.go
+@@ -154,7 +154,7 @@
+ 			return fmt.Errorf("invalid concept id %q", id)
+ 		}
+ 	}
+-	if base := path.Base(id); base == "index" || base == "log" {
++	if id=="index" { p:=filepath.Join(root,"index.md"); if _,e:=os.Stat(p);os.IsNotExist(e) { return os.WriteFile(p,[]byte("---\ntype: "+quote(typ)+"\n---\n# Index\n"),0644) } }; if base := path.Base(id); base == "index" || base == "log" {
+ 		return fmt.Errorf("%s.md is a reserved filename", base)
+ 	}
+ 	p := filepath.Join(root, filepath.FromSlash(id)+".md")

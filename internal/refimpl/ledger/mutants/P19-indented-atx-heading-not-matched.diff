@@ -1,0 +1,16 @@
+# id: P19
+# section: §10.3
+# source: claude-review3
+# expect: kill
+# desc: indented-atx-heading-not-matched
+--- markdown.go
++++ markdown.go
+@@ -67,7 +67,7 @@
+ 	}
+ 	start := h.Lines().At(0).Start
+ 	lineStart := bytes.LastIndexByte(src[:start], '\n') + 1
+-	return strings.HasPrefix(strings.TrimLeft(string(src[lineStart:start]), " "), "#")
++	return strings.HasPrefix(string(src[lineStart:start]), "#")
+ }
+ 
+ // inlineComputation は §10.3 規則 2: Computation という ATX 見出しのセクションの、

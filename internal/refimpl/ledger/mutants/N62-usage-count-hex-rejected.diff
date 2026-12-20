@@ -1,0 +1,16 @@
+# id: N62
+# section: §4
+# source: claude
+# expect: kill
+# desc: 16 進数の usage_count を受け入れない
+--- consumer.go
++++ consumer.go
+@@ -185,8 +185,6 @@
+ 		v = strings.TrimPrefix(v, "+")
+ 	case octInt.MatchString(v):
+ 		base, v = 8, v[2:]
+-	case hexInt.MatchString(v):
+-		base, v = 16, v[2:]
+ 	default:
+ 		return 0, false
+ 	}

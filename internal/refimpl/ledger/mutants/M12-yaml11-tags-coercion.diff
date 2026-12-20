@@ -1,0 +1,16 @@
+# id: M12
+# section: §4
+# source: codex
+# expect: kill
+# desc: yaml11-tags-coercion
+--- consumer.go
++++ consumer.go
+@@ -124,7 +124,7 @@
+ 	}
+ 	for _, t := range list(get(d.fm, "tags")) {
+ 		if v, ok := scalar(t); ok {
+-			c.Tags = append(c.Tags, v)
++			switch strings.ToLower(v) { case "on", "yes": v = "true"; case "off", "no": v = "false" }; c.Tags = append(c.Tags, v)
+ 		}
+ 	}
+ 	for _, s := range list(get(d.fm, "sources")) {

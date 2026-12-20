@@ -1,0 +1,16 @@
+# id: P40
+# section: §4
+# source: claude-review3
+# expect: kill
+# desc: set-field-duplicates-quoted-or-tagged-key
+--- checker.go
++++ checker.go
+@@ -131,7 +131,7 @@
+ 			end = m.Content[i].Line - 1
+ 			break
+ 		}
+-		if m.Content[i].Value == key {
++		if m.Content[i].Value == key && m.Content[i].Style&7 == 0 {
+ 			start = m.Content[i].Line - 1
+ 		}
+ 	}

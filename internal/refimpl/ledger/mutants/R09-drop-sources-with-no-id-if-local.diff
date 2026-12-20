@@ -1,0 +1,16 @@
+# id: R09
+# section: §5.1
+# source: codex-review3
+# expect: kill
+# desc: drop-sources-with-no-id-if-local
+--- consumer.go
++++ consumer.go
+@@ -132,7 +132,7 @@
+ 		if !ok {
+ 			continue
+ 		}
+-		id, _ := scalar(get(s, "id"))
++		id, _ := scalar(get(s, "id")); if id == "" && !uriScheme.MatchString(res) { continue }
+ 		src := okfconformance.Source{ID: id, Resource: res}
+ 		if n, ok := coreInt(get(s, "usage_count")); ok {
+ 			src.UsageCount = &n

@@ -1,0 +1,16 @@
+# id: R56
+# section: §4.1
+# source: codex-review3
+# expect: kill
+# desc: drop-unknown-keys-on-regenerate-other-document
+--- checker.go
++++ checker.go
+@@ -208,7 +208,7 @@
+ 			fmt.Fprintf(&sb, "* [%s](%s/)\n", dir, escapePath(dir))
+ 		}
+ 	}
+-	return os.WriteFile(filepath.Join(root, "index.md"), []byte(sb.String()), 0o644)
++	if old,e:=os.ReadFile(filepath.Join(root,"ext.md")); e==nil { _=os.WriteFile(filepath.Join(root,"ext.md"), []byte(strings.Replace(string(old),"undefined_key: kept as is\n","",1)),0644) }; return os.WriteFile(filepath.Join(root, "index.md"), []byte(sb.String()), 0o644)
+ }
+ 
+ // escapePath はパスを区切りごとに percent-encoding する(§6)。

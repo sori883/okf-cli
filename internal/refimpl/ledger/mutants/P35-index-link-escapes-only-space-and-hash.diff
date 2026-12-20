@@ -1,0 +1,17 @@
+# id: P35
+# section: §6
+# source: claude-review3
+# expect: kill
+# desc: index-link-escapes-only-space-and-hash
+--- checker.go
++++ checker.go
+@@ -215,7 +215,8 @@
+ func escapePath(p string) string {
+ 	segs := strings.Split(p, "/")
+ 	for i, s := range segs {
+-		segs[i] = url.PathEscape(s)
++		segs[i] = strings.NewReplacer(" ", "%20", "#", "%23").Replace(s)
++		_ = url.PathEscape
+ 	}
+ 	return strings.Join(segs, "/")
+ }

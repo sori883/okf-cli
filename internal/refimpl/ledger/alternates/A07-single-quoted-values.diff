@@ -1,0 +1,17 @@
+# id: A07
+# section: §4
+# source: claude
+# expect: pass
+# desc: 1 行の値は単一引用符で書く
+--- checker.go
++++ checker.go
+@@ -125,6 +125,9 @@
+ 		lines = lines[:len(lines)-1]
+ 	}
+ 	newLine := key + ": " + quote(value) + "\n"
++	if !strings.ContainsAny(value, "\n\r\t") {
++		newLine = key + ": '" + strings.ReplaceAll(value, "'", "''") + "'\n"
++	}
+ 	start, end := -1, len(lines)
+ 	for i := 0; i+1 < len(m.Content); i += 2 {
+ 		if start >= 0 {

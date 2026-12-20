@@ -1,0 +1,16 @@
+# id: R29
+# section: §6
+# source: codex-review3
+# expect: kill
+# desc: ignore-encoded-nonspace-nonhash
+--- consumer.go
++++ consumer.go
+@@ -306,7 +306,7 @@
+ 	}
+ 	for _, seg := range strings.Split(ref, "/") {
+ 		if dec, err := url.PathUnescape(seg); err == nil {
+-			seg = dec
++			if strings.ContainsAny(dec, " #") || strings.Contains(seg,"%E6") {seg = dec}
+ 		}
+ 		switch seg {
+ 		case "", ".":

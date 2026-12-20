@@ -1,0 +1,16 @@
+# id: Q01
+# section: §5.4
+# source: claude-review3
+# expect: pass
+# desc: current-excludes-draft
+--- consumer.go
++++ consumer.go
+@@ -233,7 +233,7 @@
+ 	}
+ 	var out []string
+ 	for id, c := range snap.Concepts {
+-		if c.Status == "stable" || c.Status == "draft" {
++		if c.Status == "stable" {
+ 			out = append(out, id)
+ 		}
+ 	}

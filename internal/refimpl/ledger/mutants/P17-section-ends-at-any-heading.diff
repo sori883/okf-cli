@@ -1,0 +1,16 @@
+# id: P17
+# section: §10.3
+# source: claude-review3
+# expect: kill
+# desc: section-ends-at-any-heading
+--- markdown.go
++++ markdown.go
+@@ -77,7 +77,7 @@
+ 	level := 0
+ 	for n := doc.FirstChild(); n != nil; n = n.NextSibling() {
+ 		if h, ok := n.(*ast.Heading); ok {
+-			if level > 0 && h.Level <= level {
++			if level > 0 {
+ 				return "", false
+ 			}
+ 			if level == 0 && isATX(h, body) && inlineText(h, body) == "Computation" {

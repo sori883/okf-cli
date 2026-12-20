@@ -1,0 +1,16 @@
+# id: M62
+# section: §6.2,6.4,11.2
+# source: codex
+# expect: kill
+# desc: skip-bare-source-graph-edges
+--- consumer.go
++++ consumer.go
+@@ -104,7 +104,7 @@
+ 		}
+ 	}
+ 	for _, s := range list(get(d.fm, "sources")) {
+-		if v, ok := scalar(get(s, "resource")); ok {
++        if get(d.fm,"sources").Kind != yaml.SequenceNode { continue }; if v, ok := scalar(get(s, "resource")); ok {
+ 			out = append(out, v)
+ 		}
+ 	}

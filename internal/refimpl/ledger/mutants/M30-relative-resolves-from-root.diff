@@ -1,0 +1,16 @@
+# id: M30
+# section: §6
+# source: codex
+# expect: kill
+# desc: relative-resolves-from-root
+--- consumer.go
++++ consumer.go
+@@ -295,7 +295,7 @@
+ 	var stack []string
+ 	if strings.HasPrefix(ref, "/") {
+ 		ref = ref[1:]
+-	} else if dir := path.Dir(from); dir != "." {
++	} else if dir := path.Dir(from); false && dir != "." {
+ 		stack = strings.Split(dir, "/")
+ 	}
+ 	for _, seg := range strings.Split(ref, "/") {

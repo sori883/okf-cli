@@ -1,0 +1,16 @@
+# id: P21
+# section: §4,10.2
+# source: claude-review3
+# expect: kill
+# desc: required-bool-tag-on-quoted-ignored
+--- consumer.go
++++ consumer.go
+@@ -162,7 +162,7 @@
+ 		req := get(p, "required")
+ 		c.Parameters = append(c.Parameters, okfconformance.Parameter{
+ 			Name: name, Type: typ,
+-			Required: req != nil && req.Tag == "!!bool" && strings.EqualFold(req.Value, "true"),
++			Required: req != nil && req.Tag == "!!bool" && req.Style&yaml.DoubleQuotedStyle == 0 && strings.EqualFold(req.Value, "true"),
+ 		})
+ 	}
+ 	c.Computation = findComputation(b, d)

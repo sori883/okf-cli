@@ -1,0 +1,16 @@
+# id: N63
+# section: §4
+# source: claude
+# expect: kill
+# desc: 先頭が 0 の usage_count を 8 進数として読む
+--- consumer.go
++++ consumer.go
+@@ -181,7 +181,7 @@
+ 	var base int
+ 	switch {
+ 	case decInt.MatchString(v):
+-		base = 10
++		base = 0
+ 		v = strings.TrimPrefix(v, "+")
+ 	case octInt.MatchString(v):
+ 		base, v = 8, v[2:]

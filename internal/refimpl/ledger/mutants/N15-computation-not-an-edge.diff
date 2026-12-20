@@ -1,0 +1,15 @@
+# id: N15
+# section: §6.4
+# source: claude
+# expect: kill
+# desc: computation を辺にしない
+--- consumer.go
++++ consumer.go
+@@ -95,7 +95,6 @@
+ 	for _, n := range []*yaml.Node{
+ 		get(d.fm, "resource"),
+ 		get(d.fm, "superseded_by"),
+-		get(d.fm, "computation"),
+ 		get(get(d.fm, "executor"), "resource"),
+ 		get(get(d.fm, "attester"), "resource"),
+ 	} {

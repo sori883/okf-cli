@@ -1,0 +1,16 @@
+# id: N27
+# section: §7
+# source: claude
+# expect: kill
+# desc: 空白を含む id の human を human としない
+--- consumer.go
++++ consumer.go
+@@ -248,7 +248,7 @@
+ 		if hasGen && at.Before(genAt) {
+ 			continue
+ 		}
+-		if strings.HasPrefix(by, "human:") {
++		if strings.HasPrefix(by, "human:") && !strings.Contains(by, " ") {
+ 			return okfconformance.HumanReviewed
+ 		}
+ 		tier = okfconformance.MachineConfirmed

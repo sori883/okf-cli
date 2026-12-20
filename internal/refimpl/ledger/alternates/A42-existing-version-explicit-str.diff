@@ -1,0 +1,16 @@
+# id: A42
+# section: §4,8.1
+# source: codex-review3
+# expect: pass
+# desc: existing-version-explicit-str
+--- checker.go
++++ checker.go
+@@ -179,7 +179,7 @@
+ 	fm := []byte("okf_version: \"0.3\"\n")
+ 	if data, ok := b.read("index.md"); ok {
+ 		if old, _, has, err := splitFrontmatter(data); has && err == nil {
+-			fm = old
++			fm = []byte(strings.Replace(string(old), `okf_version: "0.3"`, `okf_version: !!str "0.3"`,1))
+ 		}
+ 	}
+ 	var sb strings.Builder

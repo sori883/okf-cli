@@ -1,0 +1,16 @@
+# id: P09
+# section: §6
+# source: claude-review3
+# expect: kill
+# desc: query-unescape-decodes-plus
+--- consumer.go
++++ consumer.go
+@@ -319,7 +319,7 @@
+ 		stack = strings.Split(dir, "/")
+ 	}
+ 	for _, seg := range strings.Split(ref, "/") {
+-		if dec, err := url.PathUnescape(seg); err == nil {
++		if dec, err := url.QueryUnescape(seg); err == nil {
+ 			seg = dec
+ 		}
+ 		switch seg {

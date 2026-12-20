@@ -1,0 +1,16 @@
+# id: M53
+# section: §10.3
+# source: codex
+# expect: kill
+# desc: do-not-end-on-same-heading
+--- markdown.go
++++ markdown.go
+@@ -72,7 +72,7 @@
+ 	level := 0
+ 	for n := doc.FirstChild(); n != nil; n = n.NextSibling() {
+ 		if h, ok := n.(*ast.Heading); ok {
+-			if level > 0 && h.Level <= level {
++			if level > 0 && h.Level < level {
+ 				return "", false
+ 			}
+ 			if level == 0 && isATX(h, body) && inlineText(h, body) == "Computation" {

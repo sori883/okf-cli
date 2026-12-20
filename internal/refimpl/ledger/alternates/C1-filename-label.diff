@@ -1,0 +1,16 @@
+# id: C1
+# section: 
+# source: codex
+# expect: pass
+# desc: C1-filename-label
+--- checker.go
++++ checker.go
+@@ -193,7 +193,7 @@
+ 			continue
+ 		}
+ 		desc, _ := scalar(get(d.fm, "description"))
+-		fmt.Fprintf(&sb, "* [%s](%s) - %s\n", conceptID(d.rel), escapePath(d.rel), oneLine(desc))
++		fmt.Fprintf(&sb, "* [%s](%s) - %s\n", d.rel, escapePath(d.rel), oneLine(desc))
+ 	}
+ 	var dirs []string
+ 	for dir := range b.dirs {

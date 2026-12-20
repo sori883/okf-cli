@@ -1,0 +1,25 @@
+# id: A03
+# section: §11.1
+# source: claude
+# expect: pass
+# desc: 不適合なバンドルでは Read がエラーを返す
+--- consumer.go
++++ consumer.go
+@@ -1,6 +1,7 @@
+ package refimpl
+ 
+ import (
++	"fmt"
+ 	"net/url"
+ 	"path"
+ 	"regexp"
+@@ -59,6 +60,9 @@
+ 	b, err := scan(root)
+ 	if err != nil {
+ 		return nil, err
++	}
++	if rep, err := (&Impl{}).CheckBundle(root); err != nil || !rep.Conformant {
++		return nil, fmt.Errorf("bundle is not conformant: %v", rep.Violations)
+ 	}
+ 	snap := &okfconformance.Snapshot{Concepts: map[string]okfconformance.Concept{}}
+ 	var concepts []doc

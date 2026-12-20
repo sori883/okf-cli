@@ -1,0 +1,16 @@
+# id: R40
+# section: §10.2
+# source: codex-review3
+# expect: kill
+# desc: runtime-with-space-rejected
+--- consumer.go
++++ consumer.go
+@@ -167,7 +167,7 @@
+ 		}
+ 	}
+ 	_, hasRuntime := scalar(get(d.fm, "runtime"))
+-	c.Attestable = typ == "Attested Computation" && hasRuntime && !absent(get(d.fm, "attester")) && c.Computation != nil
++	c.Attestable = typ == "Attested Computation" && hasRuntime && !strings.Contains(c.Runtime," ") && !absent(get(d.fm, "attester")) && c.Computation != nil
+ 	return c
+ }
+ 

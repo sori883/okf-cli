@@ -1,0 +1,16 @@
+# id: M63
+# section: §7,5.3
+# source: codex
+# expect: kill
+# desc: reject-human-opaque-id
+--- consumer.go
++++ consumer.go
+@@ -242,7 +242,7 @@
+ 		if hasGen && at.Before(genAt) {
+ 			continue
+ 		}
+-		if strings.HasPrefix(by, "human:") {
++		if strings.HasPrefix(by, "human:") && !strings.ContainsAny(strings.TrimPrefix(by,"human:"), ":/@") {
+ 			return okfconformance.HumanReviewed
+ 		}
+ 		tier = okfconformance.MachineConfirmed

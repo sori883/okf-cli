@@ -1,0 +1,16 @@
+# id: R35
+# section: §5.1
+# source: codex-review3
+# expect: kill
+# desc: deduplicate-source-entries-by-resource
+--- consumer.go
++++ consumer.go
+@@ -145,7 +145,7 @@
+ 		if t, ok := parseTimestamp(get(s, "last_modified")); ok {
+ 			src.LastModified = t.UTC()
+ 		}
+-		c.Sources = append(c.Sources, src)
++		duplicate:=false; for _,prev:=range c.Sources { if prev.Resource==src.Resource {duplicate=true} }; if !duplicate {c.Sources = append(c.Sources, src)}
+ 	}
+ 	for _, p := range list(get(d.fm, "parameters")) {
+ 		name, ok1 := scalar(get(p, "name"))

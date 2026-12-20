@@ -1,0 +1,17 @@
+# id: Q06
+# section: §8.1
+# source: claude-review3
+# expect: pass
+# desc: regenerate-adds-version-to-existing-root-index-without-it
+--- checker.go
++++ checker.go
+@@ -180,6 +180,9 @@
+ 	if data, ok := b.read("index.md"); ok {
+ 		if old, _, has, err := splitFrontmatter(data); has && err == nil {
+ 			fm = old
++			if !strings.Contains(string(old), "okf_version") {
++				fm = append([]byte("okf_version: \"0.3\"\n"), old...)
++			}
+ 		}
+ 	}
+ 	var sb strings.Builder

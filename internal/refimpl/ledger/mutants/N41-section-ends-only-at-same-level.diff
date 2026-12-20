@@ -1,0 +1,16 @@
+# id: N41
+# section: §10.3
+# source: claude
+# expect: kill
+# desc: 同じレベルの見出しだけでセクションを終える
+--- markdown.go
++++ markdown.go
+@@ -72,7 +72,7 @@
+ 	level := 0
+ 	for n := doc.FirstChild(); n != nil; n = n.NextSibling() {
+ 		if h, ok := n.(*ast.Heading); ok {
+-			if level > 0 && h.Level <= level {
++			if level > 0 && h.Level == level {
+ 				return "", false
+ 			}
+ 			if level == 0 && isATX(h, body) && inlineText(h, body) == "Computation" {

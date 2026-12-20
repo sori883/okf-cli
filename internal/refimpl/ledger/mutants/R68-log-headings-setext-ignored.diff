@@ -1,0 +1,16 @@
+# id: R68
+# section: §9
+# source: codex-review3
+# expect: kill
+# desc: log-headings-setext-ignored
+--- markdown.go
++++ markdown.go
+@@ -103,7 +103,7 @@
+ 	doc := parseBody(body)
+ 	for n := doc.FirstChild(); n != nil; n = n.NextSibling() {
+ 		if h, ok := n.(*ast.Heading); ok {
+-			txt := inlineText(h, body)
++			if !isATX(h,body) {continue}; txt := inlineText(h, body)
+ 			if dateLike.MatchString(txt) && !fullDate.MatchString(txt) {
+ 				bad = append(bad, txt)
+ 			}

@@ -1,0 +1,16 @@
+# id: R05
+# section: §4
+# source: codex-review3
+# expect: excluded
+# desc: alias-keys-unreadable — 対象外: aliasキーの処理を変える変異だが、観測できる仕様違反を生まない(Codex も新規違反を確認できず)
+--- bundle.go
++++ bundle.go
+@@ -134,7 +134,7 @@
+ 		return nil
+ 	}
+ 	for i := 0; i+1 < len(m.Content); i += 2 {
+-		if m.Content[i].Value == key {
++		if deref(m.Content[i]).Value == key && m.Content[i].Kind != yaml.AliasNode {
+ 			return deref(m.Content[i+1])
+ 		}
+ 	}

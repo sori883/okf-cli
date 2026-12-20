@@ -1,0 +1,16 @@
+# id: R67
+# section: §10.3
+# source: codex-review3
+# expect: kill
+# desc: computation-file-resolved-as-first-line
+--- consumer.go
++++ consumer.go
+@@ -277,7 +277,7 @@
+ 		if !ok {
+ 			return nil
+ 		}
+-		return &okfconformance.Computation{Path: r.Path, Code: string(data)}
++		return &okfconformance.Computation{Path: r.Path, Code: strings.Split(string(data),"\n")[0]}
+ 	}
+ 	if code, ok := inlineComputation(d.body); ok {
+ 		return &okfconformance.Computation{Code: code}

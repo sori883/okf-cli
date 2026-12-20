@@ -1,0 +1,16 @@
+# id: M28
+# section: §5.5
+# source: codex
+# expect: kill
+# desc: malformed-stale-is-fresh
+--- consumer.go
++++ consumer.go
+@@ -257,7 +257,7 @@
+ 		return true
+ 	}
+ 	t, ok := parseTimestamp(n)
+-	return ok && now.Before(t)
++	return !ok || now.Before(t)
+ }
+ 
+ // findComputation は §10.3。

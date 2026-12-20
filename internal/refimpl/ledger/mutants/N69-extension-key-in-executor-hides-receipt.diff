@@ -1,0 +1,20 @@
+# id: N69
+# section: §4.1
+# source: claude
+# expect: kill
+# desc: executor に未知のキーがあると receipt を読まない
+--- consumer.go
++++ consumer.go
+@@ -161,7 +161,11 @@
+ 	}
+ 	c.Computation = findComputation(b, d)
+ 	c.Runtime, _ = scalar(get(d.fm, "runtime"))
+-	for _, r := range list(get(get(d.fm, "executor"), "receipt")) {
++	ex := get(d.fm, "executor")
++	if ex != nil && len(ex.Content) > 4 {
++		ex = nil
++	}
++	for _, r := range list(get(ex, "receipt")) {
+ 		if v, ok := scalar(r); ok {
+ 			c.Receipt = append(c.Receipt, v)
+ 		}

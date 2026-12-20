@@ -1,0 +1,16 @@
+# id: R71
+# section: §5.5
+# source: codex-review3
+# expect: kill
+# desc: warnings-malformed-only-string
+--- checker.go
++++ checker.go
+@@ -89,7 +89,7 @@
+ 			add(d.rel, okfconformance.WarnMissingRequiredKey, "generated has no by")
+ 		}
+ 		if n := get(d.fm, "stale_after"); !absent(n) {
+-			if _, ok := parseTimestamp(n); !ok {
++			if _, ok := parseTimestamp(n); !ok && n.Kind==8 {
+ 				add(d.rel, okfconformance.WarnMalformedValue, "stale_after is malformed")
+ 			}
+ 		}

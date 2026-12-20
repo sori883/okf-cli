@@ -1,0 +1,15 @@
+# id: R55
+# section: §11.2
+# source: codex-review3
+# expect: kill
+# desc: reject-required-missing-only-bare-mapping
+--- consumer.go
++++ consumer.go
+@@ -64,6 +64,7 @@
+ 	var concepts []doc
+ 	for _, d := range loadDocs(b) {
+ 		if d.isConcept() {
++ if n:=get(d.fm,"sources"); n!=nil && n.Kind==yaml.MappingNode && absent(get(n,"resource")) { continue };
+ 			concepts = append(concepts, d)
+ 		}
+ 	}

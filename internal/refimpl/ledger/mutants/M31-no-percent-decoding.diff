@@ -1,0 +1,16 @@
+# id: M31
+# section: §6
+# source: codex
+# expect: kill
+# desc: no-percent-decoding
+--- consumer.go
++++ consumer.go
+@@ -299,7 +299,7 @@
+ 		stack = strings.Split(dir, "/")
+ 	}
+ 	for _, seg := range strings.Split(ref, "/") {
+-		if dec, err := url.PathUnescape(seg); err == nil {
++		if dec, err := url.PathUnescape(seg); false && err == nil {
+ 			seg = dec
+ 		}
+ 		switch seg {

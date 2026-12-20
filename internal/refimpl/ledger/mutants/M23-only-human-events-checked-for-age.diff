@@ -1,0 +1,16 @@
+# id: M23
+# section: §5.3
+# source: codex
+# expect: kill
+# desc: only-human-events-checked-for-age
+--- consumer.go
++++ consumer.go
+@@ -239,7 +239,7 @@
+ 		if !ok1 || !ok2 {
+ 			continue
+ 		}
+-		if hasGen && at.Before(genAt) {
++		if hasGen && strings.HasPrefix(by, "human:") && at.Before(genAt) {
+ 			continue
+ 		}
+ 		if strings.HasPrefix(by, "human:") {

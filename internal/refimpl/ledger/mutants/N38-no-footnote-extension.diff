@@ -1,0 +1,16 @@
+# id: N38
+# section: §4.2
+# source: claude
+# expect: kill
+# desc: 脚注の拡張なしで本文を読む
+--- markdown.go
++++ markdown.go
+@@ -16,7 +16,7 @@
+ 	dateTime   = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}[Tt]\d{2}:\d{2}:\d{2}(\.\d+)?([Zz]|[+-]\d{2}:\d{2})$`)
+ 	uriScheme  = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9+.\-]*:`)
+ 	dateLike   = regexp.MustCompile(`^\d{1,4}[-/.]\d{1,2}[-/.]\d{1,4}$`)
+-	mdPipeline = goldmark.New(goldmark.WithExtensions(extension.Table, extension.Footnote))
++	mdPipeline = goldmark.New(goldmark.WithExtensions(extension.Table))
+ )
+ 
+ // parseBody は本文を CommonMark(GFM の表と脚注つき)として読む(§4.2)。

@@ -1,0 +1,16 @@
+# id: A08
+# section: §5.2
+# source: claude
+# expect: pass
+# desc: by のない generated を無視する(generated.by の未定義のセル)
+--- consumer.go
++++ consumer.go
+@@ -230,7 +230,7 @@
+ func trustTier(fm *yaml.Node) okfconformance.TrustTier {
+ 	var genAt time.Time
+ 	hasGen := false
+-	if g := get(fm, "generated"); !absent(g) {
++	if g := get(fm, "generated"); !absent(g) && !absent(get(g, "by")) {
+ 		t, ok := parseTimestamp(get(g, "at"))
+ 		if !ok {
+ 			// generated.at を解釈できない場合、どの事象も current とは言えない(安全側)。

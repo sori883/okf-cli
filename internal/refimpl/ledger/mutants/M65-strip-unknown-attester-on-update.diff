@@ -1,0 +1,16 @@
+# id: M65
+# section: §4.1
+# source: codex
+# expect: kill
+# desc: strip-unknown-attester-on-update
+--- checker.go
++++ checker.go
+@@ -124,7 +124,7 @@
+ 	if lines[len(lines)-1] == "" {
+ 		lines = lines[:len(lines)-1]
+ 	}
+-	newLine := key + ": " + quote(value) + "\n"
++	if a := get(m,"attester"); a != nil { for i:=0; i+1<len(a.Content); i+=2 { if strings.HasPrefix(a.Content[i].Value,"x-") { lines[a.Content[i].Line-1] = "" } } }; newLine := key + ": " + quote(value) + "\n"
+ 	start, end := -1, len(lines)
+ 	for i := 0; i+1 < len(m.Content); i += 2 {
+ 		if start >= 0 {

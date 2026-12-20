@@ -1,0 +1,16 @@
+# id: N57
+# section: §3.1
+# source: claude
+# expect: kill
+# desc: ルートの index、log だけを予約ファイル名として断る
+--- checker.go
++++ checker.go
+@@ -154,7 +154,7 @@
+ 			return fmt.Errorf("invalid concept id %q", id)
+ 		}
+ 	}
+-	if base := path.Base(id); base == "index" || base == "log" {
++	if base := id; base == "index" || base == "log" {
+ 		return fmt.Errorf("%s.md is a reserved filename", base)
+ 	}
+ 	p := filepath.Join(root, filepath.FromSlash(id)+".md")

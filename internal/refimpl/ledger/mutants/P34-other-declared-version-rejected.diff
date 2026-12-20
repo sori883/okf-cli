@@ -1,0 +1,16 @@
+# id: P34
+# section: §11.1,12
+# source: claude-review3
+# expect: kill
+# desc: other-declared-version-rejected
+--- checker.go
++++ checker.go
+@@ -46,6 +46,8 @@
+ 			for _, h := range badLogHeadings(body) {
+ 				add(rel, "date heading is not YYYY-MM-DD: "+h)
+ 			}
++		case rel == "index.md" && has && !strings.Contains(string(fm), "0.3"):
++			add(rel, "unsupported okf_version")
+ 		case base == "index.md" && path.Dir(rel) != ".":
+ 			if has {
+ 				add(rel, "subdirectory index.md has frontmatter")

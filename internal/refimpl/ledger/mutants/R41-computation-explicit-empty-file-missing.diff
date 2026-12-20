@@ -1,0 +1,16 @@
+# id: R41
+# section: §10.3
+# source: codex-review3
+# expect: kill
+# desc: computation-explicit-empty-file-missing
+--- consumer.go
++++ consumer.go
+@@ -277,7 +277,7 @@
+ 		if !ok {
+ 			return nil
+ 		}
+-		return &okfconformance.Computation{Path: r.Path, Code: string(data)}
++		if len(data)==0 { return nil }; return &okfconformance.Computation{Path: r.Path, Code: string(data)}
+ 	}
+ 	if code, ok := inlineComputation(d.body); ok {
+ 		return &okfconformance.Computation{Code: code}

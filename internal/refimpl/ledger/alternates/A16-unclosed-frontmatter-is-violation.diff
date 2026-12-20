@@ -1,0 +1,16 @@
+# id: A16
+# section: §11.1
+# source: claude
+# expect: pass
+# desc: 閉じのない frontmatter を違反とする(未定義)
+--- checker.go
++++ checker.go
+@@ -30,7 +30,7 @@
+ 		data, _ := b.read(rel)
+ 		fm, body, has, err := splitFrontmatter(data)
+ 		if err != nil {
+-			// 閉じのない frontmatter の扱いを仕様は決めていない。参照実装は本文とみなす。
++			add(rel, "frontmatter is not closed")
+ 			has, body = false, data
+ 		}
+ 		if has {

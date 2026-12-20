@@ -1,0 +1,16 @@
+# id: N45
+# section: §4
+# source: claude
+# expect: kill
+# desc: フロー形式のマッピングの frontmatter を拒否する
+--- bundle.go
++++ bundle.go
+@@ -121,7 +121,7 @@
+ 	if len(doc.Content) == 0 {
+ 		return &yaml.Node{Kind: yaml.MappingNode}, nil
+ 	}
+-	if doc.Content[0].Kind != yaml.MappingNode {
++	if doc.Content[0].Kind != yaml.MappingNode || doc.Content[0].Style&yaml.FlowStyle != 0 {
+ 		return nil, errors.New("frontmatter is not a mapping")
+ 	}
+ 	return doc.Content[0], nil

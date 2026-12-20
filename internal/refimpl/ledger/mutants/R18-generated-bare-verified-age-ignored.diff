@@ -1,0 +1,16 @@
+# id: R18
+# section: §5.2,5.3
+# source: codex-review3
+# expect: kill
+# desc: generated-bare-verified-age-ignored
+--- consumer.go
++++ consumer.go
+@@ -245,7 +245,7 @@
+ 		if !ok1 || !ok2 {
+ 			continue
+ 		}
+-		if hasGen && at.Before(genAt) {
++		if hasGen && get(fm,"verified").Kind != yaml.MappingNode && at.Before(genAt) {
+ 			continue
+ 		}
+ 		if strings.HasPrefix(by, "human:") {

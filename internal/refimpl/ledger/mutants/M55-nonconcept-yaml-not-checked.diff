@@ -1,0 +1,16 @@
+# id: M55
+# section: §11.1
+# source: codex
+# expect: kill
+# desc: nonconcept-yaml-not-checked
+--- checker.go
++++ checker.go
+@@ -33,7 +33,7 @@
+ 			// 閉じのない frontmatter の扱いを仕様は決めていない。参照実装は本文とみなす。
+ 			has, body = false, data
+ 		}
+-		if has {
++		if has && (isReserved(rel) || strings.Contains(string(fm), "type:")) {
+ 			if _, err := parseFrontmatter(fm); err != nil {
+ 				add(rel, "frontmatter is not a YAML mapping: "+err.Error())
+ 			}

@@ -1,0 +1,19 @@
+# id: M19
+# section: §5.2,11.2
+# source: codex
+# expect: kill
+# desc: discard-all-on-missing-by
+--- consumer.go
++++ consumer.go
+@@ -236,10 +236,7 @@
+ 	for _, ev := range list(get(fm, "verified")) {
+ 		by, ok1 := scalar(get(ev, "by"))
+ 		at, ok2 := parseTimestamp(get(ev, "at"))
+-		if !ok1 || !ok2 {
+-			continue
+-		}
+-		if hasGen && at.Before(genAt) {
++		if !ok1 { return okfconformance.Unverified }; if !ok2 { continue }; if hasGen && at.Before(genAt) {
+ 			continue
+ 		}
+ 		if strings.HasPrefix(by, "human:") {

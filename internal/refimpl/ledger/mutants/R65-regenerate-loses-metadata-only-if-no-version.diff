@@ -1,0 +1,16 @@
+# id: R65
+# section: §8.1
+# source: codex-review3
+# expect: kill
+# desc: regenerate-loses-metadata-only-if-no-version
+--- checker.go
++++ checker.go
+@@ -179,7 +179,7 @@
+ 	fm := []byte("okf_version: \"0.3\"\n")
+ 	if data, ok := b.read("index.md"); ok {
+ 		if old, _, has, err := splitFrontmatter(data); has && err == nil {
+-			fm = old
++			if strings.Contains(string(old),"okf_version:") {fm=old}
+ 		}
+ 	}
+ 	var sb strings.Builder

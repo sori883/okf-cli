@@ -1,0 +1,16 @@
+# id: M56
+# section: §11.2
+# source: codex
+# expect: kill
+# desc: scalar-tags-split
+--- consumer.go
++++ consumer.go
+@@ -124,7 +124,7 @@
+ 	}
+ 	for _, t := range list(get(d.fm, "tags")) {
+ 		if v, ok := scalar(t); ok {
+-			c.Tags = append(c.Tags, v)
++			for _, tag := range strings.Split(v, ",") { c.Tags = append(c.Tags, strings.TrimSpace(tag)) }
+ 		}
+ 	}
+ 	for _, s := range list(get(d.fm, "sources")) {

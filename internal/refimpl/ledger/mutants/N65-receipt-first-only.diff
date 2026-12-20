@@ -1,0 +1,15 @@
+# id: N65
+# section: §10.2
+# source: claude
+# expect: kill
+# desc: receipt の最初の要素だけを読む
+--- consumer.go
++++ consumer.go
+@@ -164,6 +164,7 @@
+ 	for _, r := range list(get(get(d.fm, "executor"), "receipt")) {
+ 		if v, ok := scalar(r); ok {
+ 			c.Receipt = append(c.Receipt, v)
++			break
+ 		}
+ 	}
+ 	_, hasRuntime := scalar(get(d.fm, "runtime"))

@@ -1,0 +1,15 @@
+# id: N13
+# section: §6.4
+# source: claude
+# expect: kill
+# desc: attester.resource を辺にしない
+--- consumer.go
++++ consumer.go
+@@ -97,7 +97,6 @@
+ 		get(d.fm, "superseded_by"),
+ 		get(d.fm, "computation"),
+ 		get(get(d.fm, "executor"), "resource"),
+-		get(get(d.fm, "attester"), "resource"),
+ 	} {
+ 		if v, ok := scalar(n); ok {
+ 			out = append(out, v)

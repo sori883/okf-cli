@@ -1,0 +1,17 @@
+# id: P05
+# section: §5.2,11.2
+# source: claude-review3
+# expect: kill
+# desc: verified-alias-entry-ignored
+--- consumer.go
++++ consumer.go
+@@ -254,6 +254,9 @@
+ 	}
+ 	tier := okfconformance.Unverified
+ 	for _, ev := range list(get(fm, "verified")) {
++		if ev.Anchor != "" {
++			continue
++		}
+ 		by, ok1 := scalar(get(ev, "by"))
+ 		at, ok2 := parseTimestamp(get(ev, "at"))
+ 		if !ok1 || !ok2 {

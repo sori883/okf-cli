@@ -1,0 +1,16 @@
+# id: N46
+# section: §4
+# source: claude
+# expect: kill
+# desc: タグの付いたスカラーを値として読まない
+--- bundle.go
++++ bundle.go
+@@ -164,7 +164,7 @@
+ 
+ // scalar はスカラーの値を返す。欠落かスカラーでなければ ok が false。
+ func scalar(n *yaml.Node) (string, bool) {
+-	if absent(n) || n.Kind != yaml.ScalarNode {
++	if absent(n) || n.Kind != yaml.ScalarNode || n.Style&yaml.TaggedStyle != 0 {
+ 		return "", false
+ 	}
+ 	return n.Value, true

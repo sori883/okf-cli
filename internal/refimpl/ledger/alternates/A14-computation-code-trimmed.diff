@@ -1,0 +1,16 @@
+# id: A14
+# section: §10.3
+# source: claude
+# expect: pass
+# desc: Computation のコードの前後の空白を除く
+--- consumer.go
++++ consumer.go
+@@ -280,7 +280,7 @@
+ 		return &okfconformance.Computation{Path: r.Path, Code: string(data)}
+ 	}
+ 	if code, ok := inlineComputation(d.body); ok {
+-		return &okfconformance.Computation{Code: code}
++		return &okfconformance.Computation{Code: strings.TrimSpace(code)}
+ 	}
+ 	return nil
+ }

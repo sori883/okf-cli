@@ -1,0 +1,15 @@
+# id: M04
+# section: §3.2
+# source: codex
+# expect: kill
+# desc: shallow-scan
+--- bundle.go
++++ bundle.go
+@@ -58,6 +58,7 @@
+ 		switch {
+ 		case d.IsDir():
+ 			b.dirs[rel] = true
++			if strings.Contains(rel, "/") { return filepath.SkipDir }
+ 		case d.Type().IsRegular():
+ 			b.files[rel] = true
+ 		}

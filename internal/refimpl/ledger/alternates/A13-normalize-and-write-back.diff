@@ -1,0 +1,50 @@
+# id: A13
+# section: §4
+# source: claude
+# expect: pass
+# skip-should: true
+# desc: frontmatter 全体を YAML ライブラリで書き直す(SHOULD NOT に反するが MUST は守る)
+--- checker.go
++++ checker.go
+@@ -12,6 +12,7 @@
+ 	"strings"
+ 
+ 	"github.com/sori883/okf-cli/okfconformance"
++	"go.yaml.in/yaml/v3"
+ )
+ 
+ // CheckBundle は okfconformance.BundleChecker を満たす(§11.1)。
+@@ -120,6 +121,13 @@
+ 	if err != nil {
+ 		return nil, err
+ 	}
++	if setKey(m, key, value) {
++		out, err := yaml.Marshal(m)
++		if err != nil {
++			return nil, err
++		}
++		return []byte("---\n" + string(out) + "---\n" + string(body)), nil
++	}
+ 	lines := strings.SplitAfter(string(fm), "\n")
+ 	if lines[len(lines)-1] == "" {
+ 		lines = lines[:len(lines)-1]
+@@ -141,6 +149,19 @@
+ 		lines = append(lines, newLine)
+ 	}
+ 	return []byte("---\n" + strings.Join(lines, "") + "---\n" + string(body)), nil
++}
++
++// setKey は m の key を文字列 value にする。
++func setKey(m *yaml.Node, key, value string) bool {
++	v := &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Style: yaml.DoubleQuotedStyle, Value: value}
++	for i := 0; i+1 < len(m.Content); i += 2 {
++		if m.Content[i].Value == key {
++			m.Content[i+1] = v
++			return true
++		}
++	}
++	m.Content = append(m.Content, &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: key}, v)
++	return true
+ }
+ 
+ // CreateConcept は okfconformance.Producer を満たす。予約ファイル名は断る(§3.1)。

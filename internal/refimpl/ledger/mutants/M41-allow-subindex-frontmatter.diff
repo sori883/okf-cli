@@ -1,0 +1,16 @@
+# id: M41
+# section: §8
+# source: codex
+# expect: kill
+# desc: allow-subindex-frontmatter
+--- checker.go
++++ checker.go
+@@ -46,7 +46,7 @@
+ 			for _, h := range badLogHeadings(body) {
+ 				add(rel, "date heading is not YYYY-MM-DD: "+h)
+ 			}
+-		case base == "index.md" && path.Dir(rel) != ".":
++		case base == "index.md" && false && path.Dir(rel) != ".":
+ 			if has {
+ 				add(rel, "subdirectory index.md has frontmatter")
+ 			}

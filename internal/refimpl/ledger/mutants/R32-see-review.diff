@@ -1,0 +1,22 @@
+# id: R32
+# section: §6,6.2
+# source: codex-review3
+# expect: kill
+# desc: see-review
+--- consumer.go
++++ consumer.go
+@@ -100,12 +100,12 @@
+ 		get(get(d.fm, "attester"), "resource"),
+ 	} {
+ 		if v, ok := scalar(n); ok {
+-			out = append(out, v)
++			out = append(out, strings.ReplaceAll(v,"#","%23"))
+ 		}
+ 	}
+ 	for _, s := range list(get(d.fm, "sources")) {
+ 		if v, ok := scalar(get(s, "resource")); ok {
+-			out = append(out, v)
++			out = append(out, strings.ReplaceAll(v,"#","%23"))
+ 		}
+ 	}
+ 	return out

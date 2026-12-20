@@ -1,0 +1,17 @@
+# id: P22
+# section: §4
+# source: claude-review3
+# expect: kill
+# desc: leading-zero-integer-is-octal
+--- consumer.go
++++ consumer.go
+@@ -196,6 +196,9 @@
+ 	switch {
+ 	case decInt.MatchString(v):
+ 		base = 10
++		if len(v) > 1 && v[0] == '0' {
++			base = 8
++		}
+ 		v = strings.TrimPrefix(v, "+")
+ 	case octInt.MatchString(v):
+ 		base, v = 8, v[2:]

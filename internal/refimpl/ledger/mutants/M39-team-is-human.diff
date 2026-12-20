@@ -1,0 +1,16 @@
+# id: M39
+# section: §7
+# source: codex
+# expect: kill
+# desc: team-is-human
+--- consumer.go
++++ consumer.go
+@@ -242,7 +242,7 @@
+ 		if hasGen && at.Before(genAt) {
+ 			continue
+ 		}
+-		if strings.HasPrefix(by, "human:") {
++		if strings.HasPrefix(by, "human:") || strings.HasPrefix(by, "team:") {
+ 			return okfconformance.HumanReviewed
+ 		}
+ 		tier = okfconformance.MachineConfirmed

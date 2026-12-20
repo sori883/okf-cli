@@ -1,0 +1,16 @@
+# id: P30
+# section: §11.2
+# source: claude-review3
+# expect: kill
+# desc: empty-required-value-not-warned
+--- checker.go
++++ checker.go
+@@ -76,7 +76,7 @@
+ 		requireKeys := func(family string, keys ...string) {
+ 			for i, e := range list(get(d.fm, family)) {
+ 				for _, k := range keys {
+-					if absent(get(e, k)) {
++					if get(e, k) == nil {
+ 						add(d.rel, okfconformance.WarnMissingRequiredKey, fmt.Sprintf("%s[%d] has no %s", family, i, k))
+ 					}
+ 				}

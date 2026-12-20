@@ -1,0 +1,16 @@
+# id: R46
+# section: §9
+# source: codex-review3
+# expect: kill
+# desc: log-date-length-two-year-accepted
+--- markdown.go
++++ markdown.go
+@@ -104,7 +104,7 @@
+ 	for n := doc.FirstChild(); n != nil; n = n.NextSibling() {
+ 		if h, ok := n.(*ast.Heading); ok {
+ 			txt := inlineText(h, body)
+-			if dateLike.MatchString(txt) && !fullDate.MatchString(txt) {
++			if dateLike.MatchString(txt) && !fullDate.MatchString(txt) && len(txt)!=8 {
+ 				bad = append(bad, txt)
+ 			}
+ 			if fullDate.MatchString(txt) {

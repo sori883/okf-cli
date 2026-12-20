@@ -1,0 +1,16 @@
+# id: M54
+# section: §10.3
+# source: codex
+# expect: kill
+# desc: only-first-heading-level
+--- markdown.go
++++ markdown.go
+@@ -75,7 +75,7 @@
+ 			if level > 0 && h.Level <= level {
+ 				return "", false
+ 			}
+-			if level == 0 && isATX(h, body) && inlineText(h, body) == "Computation" {
++			if level == 0 && h.Level == 1 && isATX(h, body) && inlineText(h, body) == "Computation" {
+ 				level = h.Level
+ 			}
+ 			continue

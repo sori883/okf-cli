@@ -1,0 +1,16 @@
+# id: R47
+# section: §8.1
+# source: codex-review3
+# expect: kill
+# desc: drop-root-metadata-when-create-in-root
+--- checker.go
++++ checker.go
+@@ -165,7 +165,7 @@
+ 	if err != nil {
+ 		return err
+ 	}
+-	_, err = f.WriteString("---\ntype: " + quote(typ) + "\n---\n")
++	if path.Dir(id)=="." { if old,e:=os.ReadFile(filepath.Join(root,"index.md")); e==nil { _=os.WriteFile(filepath.Join(root,"index.md"),[]byte(strings.Replace(string(old),"license: CC-BY-4.0\n","",1)),0644) } }; _, err = f.WriteString("---\ntype: " + quote(typ) + "\n---\n")
+ 	return errors.Join(err, f.Close())
+ }
+ 

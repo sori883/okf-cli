@@ -1,0 +1,16 @@
+# id: R60
+# section: §6
+# source: codex-review3
+# expect: kill
+# desc: producer-unencoded-path-field
+--- checker.go
++++ checker.go
+@@ -165,7 +165,7 @@
+ 	if err != nil {
+ 		return err
+ 	}
+-	_, err = f.WriteString("---\ntype: " + quote(typ) + "\n---\n")
++	_, err = f.WriteString("---\ntype: " + quote(typ) + "\nresource: my concept.md\n---\n")
+ 	return errors.Join(err, f.Close())
+ }
+ 

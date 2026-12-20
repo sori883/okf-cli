@@ -1,0 +1,15 @@
+# id: R43
+# section: §10.3
+# source: codex-review3
+# expect: kill
+# desc: empty-info-string-fence-ignored
+--- markdown.go
++++ markdown.go
+@@ -84,6 +84,7 @@
+ 			continue
+ 		}
+ 		if fc, ok := n.(*ast.FencedCodeBlock); ok {
++ if fc.Info==nil {continue}
+ 			var b strings.Builder
+ 			for i := 0; i < fc.Lines().Len(); i++ {
+ 				seg := fc.Lines().At(i)

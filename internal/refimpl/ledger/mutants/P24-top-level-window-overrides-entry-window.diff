@@ -1,0 +1,19 @@
+# id: P24
+# section: §5.1
+# source: claude-review3
+# expect: kill
+# desc: top-level-window-overrides-entry-window
+--- consumer.go
++++ consumer.go
+@@ -142,9 +142,9 @@
+ 		src := okfconformance.Source{ID: id, Resource: res}
+ 		if n, ok := coreInt(get(s, "usage_count")); ok {
+ 			src.UsageCount = &n
+-			w := get(s, "usage_window")
++			w := get(d.fm, "usage_window")
+ 			if absent(w) {
+-				w = get(d.fm, "usage_window")
++				w = get(s, "usage_window")
+ 			}
+ 			src.UsageWindow = window(w)
+ 		}

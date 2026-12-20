@@ -1,0 +1,16 @@
+# id: R69
+# section: §11.2
+# source: codex-review3
+# expect: kill
+# desc: warnings-omit-missing-by
+--- checker.go
++++ checker.go
+@@ -82,7 +82,7 @@
+ 				}
+ 			}
+ 		}
+-		requireKeys("verified", "by", "at")
++		requireKeys("verified", "at")
+ 		requireKeys("sources", "resource")
+ 		requireKeys("parameters", "name", "type")
+ 		if g := get(d.fm, "generated"); !absent(g) && absent(get(g, "by")) {

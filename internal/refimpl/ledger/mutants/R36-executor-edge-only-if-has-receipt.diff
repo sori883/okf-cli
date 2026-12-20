@@ -1,0 +1,16 @@
+# id: R36
+# section: §6.4
+# source: codex-review3
+# expect: kill
+# desc: executor-edge-only-if-has-receipt
+--- consumer.go
++++ consumer.go
+@@ -96,7 +96,7 @@
+ 		get(d.fm, "resource"),
+ 		get(d.fm, "superseded_by"),
+ 		get(d.fm, "computation"),
+-		get(get(d.fm, "executor"), "resource"),
++		func() *yaml.Node { if absent(get(get(d.fm,"executor"),"receipt")) {return nil}; return get(get(d.fm,"executor"),"resource") }(),
+ 		get(get(d.fm, "attester"), "resource"),
+ 	} {
+ 		if v, ok := scalar(n); ok {

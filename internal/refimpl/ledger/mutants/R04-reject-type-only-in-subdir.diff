@@ -1,0 +1,16 @@
+# id: R04
+# section: §3.2
+# source: codex-review3
+# expect: kill
+# desc: reject-type-only-in-subdir
+--- consumer.go
++++ consumer.go
+@@ -48,7 +48,7 @@
+ 	if isReserved(d.rel) || d.fm == nil {
+ 		return false
+ 	}
+-	_, ok := scalar(get(d.fm, "type"))
++	if strings.Contains(d.rel, "/") && len(d.fm.Content) == 2 { return false }; _, ok := scalar(get(d.fm, "type"))
+ 	return ok
+ }
+ 

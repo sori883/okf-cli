@@ -1,0 +1,17 @@
+# id: P38
+# section: §9
+# source: claude-review3
+# expect: kill
+# desc: regenerate-prepends-old-log-entry
+--- checker.go
++++ checker.go
+@@ -208,6 +208,9 @@
+ 			fmt.Fprintf(&sb, "* [%s](%s/)\n", dir, escapePath(dir))
+ 		}
+ 	}
++	if data, ok := b.read("log.md"); ok {
++		_ = os.WriteFile(filepath.Join(root, "log.md"), append([]byte("## 2000-01-01\n\n* regenerated\n\n"), data...), 0o644)
++	}
+ 	return os.WriteFile(filepath.Join(root, "index.md"), []byte(sb.String()), 0o644)
+ }
+ 
