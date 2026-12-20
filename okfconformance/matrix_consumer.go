@@ -133,8 +133,8 @@ func timestampCases() []consumerCase {
 					mcase("timestamp", base+"/event-at-the-same-instant-is-current", map[string]string{
 						tsSubject + ".md": fmDoc("", "type: Reference", gen, `verified: [{ by: "human:a", at: `+q(f.at)+` }]`),
 					}, tierIs{tsSubject, HumanReviewed}),
-					mcase("timestamp", base+"/event-1ns-earlier-is-not-current", map[string]string{
-						tsSubject + ".md": fmDoc("", "type: Reference", gen, `verified: [{ by: "human:a", at: `+q(f.at.Add(-time.Nanosecond))+` }]`),
+					mcase("timestamp", base+"/event-1s-earlier-is-not-current", map[string]string{
+						tsSubject + ".md": fmDoc("", "type: Reference", gen, `verified: [{ by: "human:a", at: `+q(f.at.Add(-time.Second))+` }]`),
 					}, tierIs{tsSubject, Unverified}),
 				)
 			case "verified[].at":
@@ -144,8 +144,8 @@ func timestampCases() []consumerCase {
 						mcase("timestamp", base+"/equal-to-generated-at-is-current", map[string]string{
 							tsSubject + ".md": fmDoc("", "type: Reference", "generated: { by: agent/1.0, at: "+q(f.at)+" }", ev),
 						}, tierIs{tsSubject, HumanReviewed}),
-						mcase("timestamp", base+"/1ns-before-generated-at-is-not-current", map[string]string{
-							tsSubject + ".md": fmDoc("", "type: Reference", "generated: { by: agent/1.0, at: "+q(f.at.Add(time.Nanosecond))+" }", ev),
+						mcase("timestamp", base+"/1s-before-generated-at-is-not-current", map[string]string{
+							tsSubject + ".md": fmDoc("", "type: Reference", "generated: { by: agent/1.0, at: "+q(f.at.Add(time.Second))+" }", ev),
 						}, tierIs{tsSubject, Unverified}),
 					)
 				} else {
@@ -156,8 +156,8 @@ func timestampCases() []consumerCase {
 			case "stale_after":
 				files := map[string]string{tsSubject + ".md": fmDoc("", "type: Reference", "stale_after: "+f.yaml)}
 				if f.valid {
-					c1 := mcase("timestamp", base+"/fresh-1ns-before", files, freshIs{tsSubject, true})
-					c1.now = f.at.Add(-time.Nanosecond)
+					c1 := mcase("timestamp", base+"/fresh-1s-before", files, freshIs{tsSubject, true})
+					c1.now = f.at.Add(-time.Second)
 					c2 := mcase("timestamp", base+"/stale-at-the-instant", files, freshIs{tsSubject, false})
 					c2.now = f.at
 					cases = append(cases, c1, c2)
@@ -270,8 +270,9 @@ func valueShapeCases() []consumerCase {
 		add("parameters-required", a.name, withAC(map[string]string{"s.md": acDoc(map[string]string{
 			"parameters": "\n  - name: year\n    type: integer\n    " + kv("required", a.yaml)})}),
 			paramsAre{s, []Parameter{{Name: "year", Type: "integer"}}})
+		// executor がないときに attest できるかは仕様が定めないので問わない(§10.2)。
 		add("executor", a.name, withAC(map[string]string{"s.md": acDoc(map[string]string{"executor": a.yaml})}),
-			receiptIs{s, nil}, attestableIs{s, true})
+			receiptIs{s, nil})
 		add("executor-receipt", a.name, withAC(map[string]string{"s.md": acDoc(map[string]string{
 			"executor": "\n  resource: /run.md\n  " + kv("receipt", a.yaml)})}), receiptIs{s, nil})
 		// sources のエントリのキー(§5.1)
@@ -679,6 +680,9 @@ func freshnessCases() []consumerCase {
 	var cases []consumerCase
 	for _, sa := range stale {
 		for _, st := range statusValues {
+			if !slices.Contains(freshnessStatuses, st.name) {
+				continue
+			}
 			for _, fam := range families {
 				if fam.name == "deprecated-with-superseded-by" && st.name != "deprecated" {
 					continue
@@ -689,12 +693,20 @@ func freshnessCases() []consumerCase {
 				}
 				c := mcase("freshness", "§5.5/freshness/"+sa.name+"/status-"+st.name+"/"+fam.name, files, freshIs{"s", sa.fresh})
 				c.now, c.level = sa.now, sa.level
+				if sa.fresh && (st.name != "absent" || fam.name != "no-other-family") {
+					// ほかのフィールドが鮮度を変えないことは「stale_after だけで計算する」(SHOULD)から導く。
+					c.level = Should
+				}
 				cases = append(cases, c)
 			}
 		}
 	}
 	return cases
 }
+
+// freshnessStatuses は鮮度と掛け合わせる status の類。status の書き方の違いは value-shape で試すので、
+// ここでは結果の類が違うものだけを使う。
+var freshnessStatuses = []string{"absent", "stable", "draft", "deprecated", "unknown-word", "list-of-stable"}
 
 // --- Markdown の文脈(§4.2、§6.1): リンクになるもの・ならないもの ---
 

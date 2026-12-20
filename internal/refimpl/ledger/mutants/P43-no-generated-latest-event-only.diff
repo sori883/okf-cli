@@ -1,0 +1,32 @@
+# id: P43
+# section: §5.3
+# source: claude-review
+# expect: kill
+# desc: no-generated-latest-event-only
+--- consumer.go
++++ consumer.go
+@@ -253,6 +253,24 @@
+ 		genAt, hasGen = t, true
+ 	}
+ 	tier := okfconformance.Unverified
++	if !hasGen {
++		var best time.Time
++		for _, ev := range list(get(fm, "verified")) {
++			by, ok1 := scalar(get(ev, "by"))
++			at, ok2 := parseTimestamp(get(ev, "at"))
++			if !ok1 || !ok2 {
++				continue
++			}
++			if tier == okfconformance.Unverified || !at.Before(best) {
++				best = at
++				tier = okfconformance.MachineConfirmed
++				if strings.HasPrefix(by, "human:") {
++					tier = okfconformance.HumanReviewed
++				}
++			}
++		}
++		return tier
++	}
+ 	for _, ev := range list(get(fm, "verified")) {
+ 		by, ok1 := scalar(get(ev, "by"))
+ 		at, ok2 := parseTimestamp(get(ev, "at"))

@@ -441,15 +441,6 @@ var completeFM = func() string {
 	return string(fm)
 }()
 
-func mustSplit(t *testing.T, src string) []byte {
-	t.Helper()
-	fm, _, ok, err := splitFrontmatter([]byte(src))
-	if !ok || err != nil {
-		t.Fatalf("frontmatter を分けられない: ok=%v err=%v", ok, err)
-	}
-	return fm
-}
-
 func readSpec(t *testing.T) string {
 	t.Helper()
 	data, err := os.ReadFile(specPath)

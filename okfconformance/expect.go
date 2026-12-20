@@ -481,37 +481,6 @@ func (e windowBoundIs) describe() string {
 	return fmt.Sprintf("usage-window.%s(%s)=%s", e.bound, e.id, fmtInstant(e.want))
 }
 
-// windowIs: ただ 1 つの sources のエントリの UsageWindow。want が nil なら window がないこと。
-type windowIs struct {
-	id   string
-	want *Window
-}
-
-func (e windowIs) check(t *testing.T, s *Snapshot) {
-	t.Helper()
-	c, ok := concept(t, s, e.id)
-	if !ok {
-		return
-	}
-	if len(c.Sources) != 1 {
-		t.Fatalf("%s の Sources = %s、エントリは 1 つ", e.id, formatSources(c.Sources))
-	}
-	got := c.Sources[0].UsageWindow
-	switch {
-	case e.want == nil && got != nil:
-		t.Errorf("%s の UsageWindow = %+v、期待は なし", e.id, *got)
-	case e.want != nil && (got == nil || !got.From.Equal(e.want.From) || !got.To.Equal(e.want.To)):
-		t.Errorf("%s の UsageWindow = %+v、期待は %+v", e.id, got, *e.want)
-	}
-}
-func (e windowIs) conceptIDs() []string { return []string{e.id} }
-func (e windowIs) describe() string {
-	if e.want == nil {
-		return fmt.Sprintf("usage-window(%s)=none", e.id)
-	}
-	return fmt.Sprintf("usage-window(%s)=%s..%s", e.id, fmtInstant(e.want.From), fmtInstant(e.want.To))
-}
-
 func fmtInstant(t time.Time) string {
 	if t.IsZero() {
 		return "none"

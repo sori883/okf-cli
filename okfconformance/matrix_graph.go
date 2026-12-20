@@ -54,6 +54,37 @@ func trustEvents() []trustEvent {
 	return out
 }
 
+// trustPairClasses は、事象の組に使う事象の類。at の書き方(オフセット、日付だけ、ネイティブ)の違いは
+// 事象 1 つのセルで試すので、組では規則を分ける類だけを残す: human か、at が後(2026-06-21)か
+// 前(2026-06-20T11:59:59.999Z)か、無視される事象(at がない human、by がない事象)か。
+// human どうし・human でないものどうしの後は同じ瞬間なので、同時刻の組も含まれる。
+var trustPairClasses = []string{
+	"human-later", "human-earlier-fraction",
+	"non-human-later", "non-human-earlier-fraction",
+	"human-without-at", "without-by",
+}
+
+// trustPairClassesWithGenerated は、generated があるときだけ組に足す類(at を解釈できない事象)。
+// generated がないときの解釈できない at は skippedCells のとおり作らない。
+var trustPairClassesWithGenerated = []string{"human-unparseable", "non-human-unparseable"}
+
+// trustPairEvents は trustEvents の中から、組に使う類の事象を表の順に返す。
+func trustPairEvents(evs []trustEvent, generated bool) []trustEvent {
+	names := slices.Clone(trustPairClasses)
+	if generated {
+		names = append(names, trustPairClassesWithGenerated...)
+	}
+	var out []trustEvent
+	for _, name := range names {
+		i := slices.IndexFunc(evs, func(e trustEvent) bool { return e.name == name })
+		if i < 0 {
+			panic("trustPairClasses: 事象の類がない: " + name)
+		}
+		out = append(out, evs[i])
+	}
+	return out
+}
+
 // trustOracle は §5.3 の規則そのもの: current な human の事象があれば human-reviewed、
 // current な事象があれば machine-confirmed、なければ unverified。
 func trustOracle(evs []trustEvent, generated bool) TrustTier {
@@ -98,12 +129,12 @@ func trustCases() []consumerCase {
 			add("§5.3/trust/"+gname+"/single/"+e.name+"/alias-of-the-event", generated,
 				listYAML([]string{"*e1"}), []trustEvent{e}, "x-anchor: &e1 "+e.yaml)
 		}
-		if !generated {
-			continue
-		}
-		// 順序つきの組(全組み合わせ): 集約が最初の事象や最後の事象で決まらないことを確かめる。
-		for _, a := range evs {
-			for _, b := range evs {
+		// 順序つきの組(類の全組み合わせ): 集約が最初の事象や最後の事象で決まらないことを確かめる。
+		// generated がなければ有効な事象はすべて current なので、ティアは at の前後に関係なく
+		// human の事象が 1 つでもあるかで決まる。最新の事象だけで決める実装はここで落ちる。
+		pairEvs := trustPairEvents(evs, generated)
+		for _, a := range pairEvs {
+			for _, b := range pairEvs {
 				add("§5.3/trust/"+gname+"/pair/"+a.name+"/then/"+b.name, generated,
 					listYAML([]string{a.yaml, b.yaml}), []trustEvent{a, b})
 			}
@@ -385,31 +416,27 @@ var entryForms = []struct {
 
 func sourceEntryCases() []consumerCase {
 	var cases []consumerCase
-	for _, r := range sourceResources {
-		for _, idPresent := range []bool{true, false} {
-			for _, uc := range sourceUsageCounts {
-				for _, form := range entryForms {
-					parts := []string{"resource: " + r.value}
-					want := Source{Resource: r.resource, UsageCount: uc.want}
-					idName := "without-id"
-					if idPresent {
-						parts = append(parts, "id: src")
-						want.ID, idName = "src", "with-id"
-					}
-					if uc.yaml != "" {
-						parts = append(parts, "usage_count: "+uc.yaml)
-					}
-					var edges []string
-					if r.edge != "" {
-						edges = []string{r.edge}
-					}
-					lines := append([]string{"type: Reference"}, form.render("sources", "{ "+strings.Join(parts, ", ")+" }")...)
-					cases = append(cases, mcase("source-entry", fmt.Sprintf("§5.1/source-entry/%s/%s/%s/%s", r.name, idName, uc.name, form.name),
-						map[string]string{"s.md": fmDoc("", lines...), "t.md": conceptOnly, "asset.csv": "a,b\n"},
-						sourcesAre{"s", []Source{want}}, edgesFrom{"s", edges}))
-				}
-			}
+	// 4 つの次元は互いに独立なので、全組み合わせではなく pairwise にする。
+	for _, row := range pairwise(len(sourceResources), 2, len(sourceUsageCounts), len(entryForms)) {
+		r, idPresent, uc, form := sourceResources[row[0]], row[1] == 0, sourceUsageCounts[row[2]], entryForms[row[3]]
+		parts := []string{"resource: " + r.value}
+		want := Source{Resource: r.resource, UsageCount: uc.want}
+		idName := "without-id"
+		if idPresent {
+			parts = append(parts, "id: src")
+			want.ID, idName = "src", "with-id"
 		}
+		if uc.yaml != "" {
+			parts = append(parts, "usage_count: "+uc.yaml)
+		}
+		var edges []string
+		if r.edge != "" {
+			edges = []string{r.edge}
+		}
+		lines := append([]string{"type: Reference"}, form.render("sources", "{ "+strings.Join(parts, ", ")+" }")...)
+		cases = append(cases, mcase("source-entry", fmt.Sprintf("§5.1/source-entry/%s/%s/%s/%s", r.name, idName, uc.name, form.name),
+			map[string]string{"s.md": fmDoc("", lines...), "t.md": conceptOnly, "asset.csv": "a,b\n"},
+			sourcesAre{"s", []Source{want}}, edgesFrom{"s", edges}))
 	}
 	// 同じ resource のエントリが複数あっても、エントリはそれぞれ残る(§5.1 はエントリをまとめる規則を持たない)。
 	for _, ids := range []struct{ name, a, b string }{{"different-ids", "id: a, ", "id: b, "}, {"one-without-id", "id: a, ", ""}} {

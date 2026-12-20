@@ -257,12 +257,11 @@ var pathNameClasses = []struct{ name, file, enc string }{
 	{"encoded-unreserved", "t-x.md", "t%2Dx.md"},
 }
 
-// pathSuffixes は URI 参照のパスの後ろ(§6.1: #fragment を除いて解決する。クエリはパスの一部ではない)。
+// pathSuffixes は URI 参照のパスの後ろ(§6.1: #fragment を除いて解決する)。
+// `?query` の扱いは仕様が定めないので問わない。
 var pathSuffixes = []struct{ name, s string }{
 	{"no-suffix", ""},
 	{"fragment", "#section"},
-	{"query", "?view=1"},
-	{"query-and-fragment", "?view=1#section"},
 }
 
 // uriSchemeValues は §6 規則 1 の、URI スキームを持つ値(どのスキームでも絶対 URL)。

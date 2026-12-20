@@ -97,9 +97,6 @@ const completeComputation = "---\n" +
 	"SELECT SUM(amount) FROM revenue WHERE fiscal_year = @year\n" +
 	"```\n"
 
-// minimalConcept は type だけの概念。
-const minimalConcept = "---\ntype: Reference\n---\n"
-
 // tricky は、意味で比べないと区別できない仕様外のキーと値を持つ概念。
 // 明示的なタグ、整数・真偽値・複合のキー、同じ resource で id の違う sources のエントリ、
 // 同じ瞬間を違う書き方で書いた verified の事象を含む。
@@ -133,7 +130,7 @@ const trickyConcept = "---\n" +
 var setFieldInputs = []struct{ name, src string }{
 	{"concept-with-extension-keys", existingConcept},
 	{"complete-attested-computation", completeComputation},
-	{"minimal-concept", minimalConcept},
+	{"minimal-concept", conceptOnly},
 	{"tricky-keys-and-entries", trickyConcept},
 }
 
@@ -454,9 +451,4 @@ func assertConformant(t *testing.T, checker BundleChecker, root string) {
 // isQuoted はスカラーが引用符(シングルかダブル)で書かれているかを返す。
 func isQuoted(n *yaml.Node) bool {
 	return n.Kind == yaml.ScalarNode && n.Style&(yaml.DoubleQuotedStyle|yaml.SingleQuotedStyle) != 0
-}
-
-func firstLine(b []byte) string {
-	s, _, _ := strings.Cut(string(b), "\n")
-	return strings.TrimSuffix(s, "\r")
 }

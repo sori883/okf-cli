@@ -3,7 +3,6 @@ package okfconformance
 import (
 	"regexp"
 	"slices"
-	"strconv"
 	"strings"
 	"testing"
 
@@ -605,6 +604,10 @@ func TestMatrixCasesHaveObservableExpectations(t *testing.T) {
 		if shouldCells.MatchString(c.id) {
 			want = Should
 		}
+		// fresh の側で、status やほかの家族が鮮度を変えないことは SHOULD(stale_after だけで計算する)。
+		if strings.HasPrefix(c.id, "§5.5/freshness/fresh-1s-before/") && !strings.HasSuffix(c.id, "/status-absent/no-other-family") {
+			want = Should
+		}
 		if c.level != want {
 			t.Errorf("%s: level = %s、期待は %s", c.id, c.level, want)
 		}
@@ -640,59 +643,13 @@ func TestReadmeMentionsOnlyExistingCases(t *testing.T) {
 	}
 }
 
-// TestReadmeCountsMatchCases は、README の層ごとのケース数と行列ごとのセル数が、生成したケースと一致することを確かめる。
-// 数を手で書き写すと、ケースを変えたときに README だけが古いまま残る。
-func TestReadmeCountsMatchCases(t *testing.T) {
+// TestReadmeListsEveryMatrix は、README の行列の一覧にすべての行列の行があることを確かめる。
+// ケースの数は台帳(testdata/case-inventory.golden)だけが持つ。README には書かない。
+func TestReadmeListsEveryMatrix(t *testing.T) {
 	readme := readReadme(t)
-	matrixRow := regexp.MustCompile("(?m)^\\| `matrix:([a-z-]+)` \\|.*\\| ([0-9]+) \\|$")
-	seen := map[string]bool{}
-	for _, m := range matrixRow.FindAllStringSubmatch(readme, -1) {
-		seen[m[1]] = true
-		if got := len(generatedIDs(m[1])); strconv.Itoa(got) != m[2] {
-			t.Errorf("README.md の matrix:%s のセル数は %s だが、生成したケースは %d", m[1], m[2], got)
-		}
-	}
 	for _, name := range matrixNames() {
-		if !seen[name] {
+		if !strings.Contains(readme, "| `matrix:"+name+"` |") {
 			t.Errorf("README.md の行列の一覧に matrix:%s の行がない", name)
-		}
-	}
-
-	count := func(n int, matrixOf func(int) string) (all, gen int) {
-		for i := range n {
-			all++
-			if matrixOf(i) != "" {
-				gen++
-			}
-		}
-		return all, gen
-	}
-	type layerCount struct{ all, gen int }
-	layers := map[string]layerCount{}
-	a, g := count(len(bundleCases), func(i int) string { return bundleCases[i].matrix })
-	layers["A"] = layerCount{a, g}
-	b1, g1 := count(len(consumerCases), func(i int) string { return consumerCases[i].matrix })
-	b2, g2 := count(len(resolveCases), func(i int) string { return resolveCases[i].matrix })
-	layers["B"] = layerCount{b1 + b2, g1 + g2}
-	a, g = count(len(currentCases), func(i int) string { return currentCases[i].matrix })
-	layers["B2"] = layerCount{a, g}
-	a, g = count(len(warningCases), func(i int) string { return warningCases[i].matrix })
-	layers["C"] = layerCount{a, g}
-	a, g = count(len(producerCases), func(i int) string { return producerCases[i].matrix })
-	layers["D"] = layerCount{a, g}
-
-	layerRow := regexp.MustCompile("(?m)^\\| (A|B|B2|C|D) \\| `[A-Za-z]+`.*\\| ([0-9]+)\\(([0-9]+)\\) \\|$")
-	found := map[string]bool{}
-	for _, m := range layerRow.FindAllStringSubmatch(readme, -1) {
-		found[m[1]] = true
-		want := layers[m[1]]
-		if m[2] != strconv.Itoa(want.all) || m[3] != strconv.Itoa(want.gen) {
-			t.Errorf("README.md の層 %s のケース数は %s(%s)だが、生成したケースは %d(%d)", m[1], m[2], m[3], want.all, want.gen)
-		}
-	}
-	for l := range layers {
-		if !found[l] {
-			t.Errorf("README.md の層の表に層 %s の行がない", l)
 		}
 	}
 }

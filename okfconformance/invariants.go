@@ -113,8 +113,7 @@ func bundleFiles(t *testing.T, root string) map[string][]byte {
 
 // checkBundleAfter は、プロデューサの操作の前のバンドル before と、後のバンドル root について、
 // 変わった・増えたすべてのファイルと、バンドル全体の不変条件を確かめる。
-// except は、操作が明示的に設定したトップレベルのキー(SetFrontmatterField の key)。
-func checkBundleAfter(t *testing.T, root string, before map[string][]byte, except ...string) {
+func checkBundleAfter(t *testing.T, root string, before map[string][]byte) {
 	t.Helper()
 	after := bundleFiles(t, root)
 	if bad := structuralViolations(after); len(bad) > 0 {
@@ -174,7 +173,7 @@ func checkBundleAfter(t *testing.T, root string, before map[string][]byte, excep
 			}
 			continue
 		}
-		if lost := lostUnknownKeys(in, node, "", specSchema, except...); len(lost) > 0 {
+		if lost := lostUnknownKeys(in, node, "", specSchema); len(lost) > 0 {
 			t.Errorf("%s を変えた後、仕様外のキーとその値が残っていない(§4.1): %q", rel, lost)
 		}
 	}

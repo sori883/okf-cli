@@ -557,25 +557,16 @@ var consumerCases = concat(
 // resolveCases は §6 の解決規則のケースの表。
 var resolveCases = append(resolveMatrixCases(), handResolveCases...)
 
-// handResolveCases は手で書いた §6 の解決のケース。
+// handResolveCases は手で書いた §6 の解決のケース。行列(matrix:resolve)にない形だけを持つ
+// (`./`、`..`、ドットセグメントの正規化、バンドルの外、大文字小文字)。
 var handResolveCases = []resolveCase{
-	{id: "§6/resolve/https-url", from: "a/b.md", ref: "https://example.com/x.md", want: Resolution{Kind: ResolvedURL}},
-	{id: "§6/resolve/uppercase-scheme-is-a-url", from: "a/b.md", ref: "HTTPS://example.com/x.md", want: Resolution{Kind: ResolvedURL}},
-	{id: "§6/resolve/mailto-is-a-url", from: "a/b.md", ref: "mailto:owner@example.com", want: Resolution{Kind: ResolvedURL}},
-	{id: "§6/resolve/bare-relative-path", from: "a/b.md", ref: "other.md", want: Resolution{Kind: ResolvedInBundle, Path: "a/other.md"}},
 	{id: "§6/resolve/dot-relative-path", from: "a/b.md", ref: "./other.md", want: Resolution{Kind: ResolvedInBundle, Path: "a/other.md"}},
 	{id: "§6/resolve/parent-relative-path", from: "a/b.md", ref: "../c.md", want: Resolution{Kind: ResolvedInBundle, Path: "c.md"}},
 	{id: "§6/resolve/dot-segments-are-normalized", from: "a/b.md", ref: "sub/x/../y.md", want: Resolution{Kind: ResolvedInBundle, Path: "a/sub/y.md"}},
-	{id: "§6/resolve/root-relative-path", from: "a/b.md", ref: "/tables/orders.md", want: Resolution{Kind: ResolvedInBundle, Path: "tables/orders.md"}},
 	{id: "§6/resolve/root-relative-path-from-the-root", from: "b.md", ref: "/tables/orders.md", want: Resolution{Kind: ResolvedInBundle, Path: "tables/orders.md"}},
 	{id: "§6/resolve/relative-path-from-the-root", from: "b.md", ref: "tables/orders.md", want: Resolution{Kind: ResolvedInBundle, Path: "tables/orders.md"}},
 	{id: "§6/resolve/above-the-root-is-external", from: "a/b.md", ref: "../../x.md", want: Resolution{Kind: ResolvedExternal}},
 	{id: "§6/resolve/above-the-root-from-the-root-is-external", from: "b.md", ref: "../x.md", want: Resolution{Kind: ResolvedExternal}},
-	{id: "§6/resolve/percent-encoded-space", from: "a/b.md", ref: "my%20concept.md", want: Resolution{Kind: ResolvedInBundle, Path: "a/my concept.md"}},
-	{id: "§6/resolve/percent-encoded-utf8", from: "a/b.md", ref: "%E6%A6%82%E5%BF%B5.md", want: Resolution{Kind: ResolvedInBundle, Path: "a/概念.md"}},
-	{id: "§6/resolve/fragment-is-removed", from: "a/b.md", ref: "orders.md#schema", want: Resolution{Kind: ResolvedInBundle, Path: "a/orders.md"}},
-	{id: "§6/resolve/fragment-is-removed-from-root-relative-path", from: "a/b.md", ref: "/orders.md#schema", want: Resolution{Kind: ResolvedInBundle, Path: "orders.md"}},
-	{id: "§6/resolve/percent-encoded-hash-is-part-of-the-name", from: "a/b.md", ref: "metric%23old.md#notes", want: Resolution{Kind: ResolvedInBundle, Path: "a/metric#old.md"}},
 	{id: "§6/resolve/case-is-preserved", from: "a/b.md", ref: "Orders.md", want: Resolution{Kind: ResolvedInBundle, Path: "a/Orders.md"}},
 }
 
