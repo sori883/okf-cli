@@ -99,6 +99,10 @@ func newRootCmd(env Env) *cobra.Command {
 	root.AddCommand(newListCmd(env.Dir, &g))
 	root.AddCommand(newShowCmd(env.Dir, &g))
 	root.AddCommand(graph)
+	root.AddCommand(newInitCmd(env.Dir, &g))
+	root.AddCommand(newNewCmd(env.Dir, &g))
+	root.AddCommand(newSetCmd(env.Dir, &g))
+	root.AddCommand(newIndexCmd(env.Dir, &g))
 
 	// --format の値は、コマンドがその値を使うかに関係なく、流す前に検査する(設計 3.1)。
 	root.PersistentPreRunE = func(cmd *cobra.Command, _ []string) error {
