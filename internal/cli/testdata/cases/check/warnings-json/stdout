@@ -1,0 +1,18 @@
+{
+  "conformant": true,
+  "violations": [],
+  "warnings": [
+    {
+      "path": "README.md",
+      "line": 0,
+      "code": "not-a-concept",
+      "message": "no frontmatter"
+    },
+    {
+      "path": "references/run-on-bq.md",
+      "line": 0,
+      "code": "not-a-concept",
+      "message": "no frontmatter"
+    }
+  ]
+}

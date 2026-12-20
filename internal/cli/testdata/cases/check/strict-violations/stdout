@@ -1,0 +1,3 @@
+log.md:3: violation: log-date-format: date heading "2026/05/22" is not YYYY-MM-DD
+tables/index.md:1: violation: reserved-frontmatter: index.md in a subdirectory has frontmatter
+not conformant: 2 violations, 0 warnings

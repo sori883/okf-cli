@@ -1,0 +1,5 @@
+ID              TYPE       STATUS  TIER            FRESHNESS  ATTESTABLE  REPLACES
+dashboards/q1   Dashboard  stable  unverified      fresh      no          reports/q1, reports/q1-v2
+metrics/margin  Metric     stable  human-reviewed  stale      no          reports/q1-margin
+reports/daily   Report     stable  unverified      fresh      no          -
+reports/weekly  Report     draft   unverified      fresh      no          -
