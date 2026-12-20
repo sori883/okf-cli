@@ -24,10 +24,12 @@ type BundleChecker interface {
 
 // BundleReport は CheckBundle の結果。
 type BundleReport struct {
-	// Conformant は §11.1 の意味で適合なら true。
+	// Conformant は §11.1 の意味で適合なら true。スイートが必ず確かめるのはこれだけ。
 	Conformant bool
-	// Violations は不適合の原因になったファイル。Conformant が true なら空。
-	// スイートは File の集合だけを比べる。Reason は自由記述で、比べない。
+	// Violations は不適合の原因になったファイル(任意の診断情報)。仕様は違反の一覧を求めていないので、
+	// 空でもよい(最初の違反で止まる検証器も、合否だけを返す検証器も正しい)。
+	// 入っている場合だけ、スイートは「Conformant が true なら空」「File がすべて、そのケースで
+	// 不適合の原因になりうるファイル」であることを確かめる。Reason は自由記述で、比べない。
 	Violations []Violation
 }
 
@@ -125,8 +127,13 @@ type Concept struct {
 	// エントリは除く(§11.2 規則 3)。スイートは順序を問わない。
 	Sources []Source
 	// Parameters は `parameters` のエントリ(§10.2)。REQUIRED の name か type が
-	// ないエントリは除く。順序はファイルの順。
+	// ないエントリは除く。スイートは順序を問わない(束縛は名前で決まる)。
 	Parameters []Parameter
+	// Runtime は `runtime` の値(§10.2)。欠落なら ""。語彙外の値もそのまま入れる(§11.2 規則 4)。
+	Runtime string
+	// Receipt は `executor.receipt` で宣言されたフィールド名(§10.2)。欠落なら空。
+	// スイートは順序を問わない。
+	Receipt []string
 }
 
 // Edge はバンドルグラフの有向辺。From と To は概念 ID。

@@ -12,6 +12,8 @@ type consumerCase struct {
 	fx     fixture
 	now    time.Time // ゼロなら defaultNow
 	expect []expectation
+	// matrix は行列から作ったケースなら行列の名前(matrix_consumer.go)。手で書いたケースは ""。
+	matrix string
 	// readErrorAllowed は、Read がエラーを返してもよいケース(不適合なバンドルを渡すケース)。
 	// エラーなら期待を確かめずに合格にする。読めた場合だけ期待を確かめる。
 	readErrorAllowed bool
@@ -92,6 +94,7 @@ var discoveryConcepts = conceptSet{
 
 // consumerCases は層 B のケースの表。
 var consumerCases = concat(
+	matrixCases(),
 	// §3.1、§3.2 概念の判定
 	[]consumerCase{
 		{id: "§3.2/concept-ids-are-bundle-paths-without-md", level: Must, fx: fixture{dir: "discovery"},
@@ -420,7 +423,6 @@ var consumerCases = concat(
 		{id: "§3.1/links-in-log-md-and-links-to-log-md-are-not-edges", level: Must, fx: linksFixture,
 			expect: []expectation{edgesFrom{"log", nil}, noEdge{"a/source", "log"}}},
 	},
-	absentEquivalenceCases(),
 	[]consumerCase{
 		// §5、§5.3 verified[].at の形式
 		{id: "§5/date-only-verified-at-is-start-of-day-utc", level: Must, fx: fixture{dir: "trust"},

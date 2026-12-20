@@ -23,7 +23,7 @@ import (
 const specPath = "../.docs/okf-v0.3/SPEC.md"
 
 // caseIDPattern はケースの名前の形。節番号(または AppendixA)と、短い説明。
-var caseIDPattern = regexp.MustCompile(`^(§[0-9]+(\.[0-9]+)*|AppendixA)/[A-Za-z0-9][A-Za-z0-9.:/\-]*$`)
+var caseIDPattern = regexp.MustCompile(`^(§[0-9]+(\.[0-9]+)*|AppendixA)/[A-Za-z0-9][A-Za-z0-9._:/\-]*$`)
 
 // allCaseIDs は全層のケースの名前を層ごとに返す。
 func allCaseIDs() map[string][]string {
@@ -369,14 +369,32 @@ func codeBlockAfter(text, marker string) (string, bool) {
 	return "", false
 }
 
-func TestReadmeListsEveryCase(t *testing.T) {
+func readReadme(t *testing.T) string {
+	t.Helper()
 	data, err := os.ReadFile("README.md")
 	if err != nil {
 		t.Fatalf("README.md を読めない: %v", err)
 	}
-	readme := string(data)
+	return string(data)
+}
+
+// TestReadmeListsEveryCase: 手で書いたケースは 1 件ずつ、行列から作ったケースは行列の名前を、README.md に載せる。
+func TestReadmeListsEveryCase(t *testing.T) {
+	readme := readReadme(t)
+	inMatrix := map[string]bool{}
+	for _, m := range matrixNames() {
+		for _, id := range generatedIDs(m) {
+			inMatrix[id] = true
+		}
+		if !strings.Contains(readme, "`matrix:"+m+"`") {
+			t.Errorf("行列 %q が README.md にない(`matrix:%s` と書く)", m, m)
+		}
+	}
 	for layer, ids := range allCaseIDs() {
 		for _, id := range ids {
+			if inMatrix[id] {
+				continue
+			}
 			if !strings.Contains(readme, "`"+id+"`") {
 				t.Errorf("%s: ケース %q が README.md の対応表にない", layer, id)
 			}
@@ -471,6 +489,14 @@ func TestSameValueAndUnknownKeyLookup(t *testing.T) {
 		{"quote-styles", "m: 'x'\n", "m: \"x\"\n", true},
 		{"string-and-int-differ", "m: \"1\"\n", "m: 1\n", false},
 		{"different-values", "m: [1, 2]\n", "m: [2, 1]\n", false},
+		{"core-schema-integers", "m: [1, 0o14, 0x10]\n", "m: [0x1, 12, 16]\n", true},
+		{"yaml11-octal-is-decimal", "m: 014\n", "m: 14\n", true},
+		{"bool-spellings", "m: True\n", "m: true\n", true},
+		{"yes-is-a-string", "m: yes\n", "m: \"yes\"\n", true},
+		{"null-spellings", "m: ~\n", "m: null\n", true},
+		{"alias-is-its-value", "a: &x { k: 1 }\nm: *x\n", "a: { k: 1 }\nm: { k: 1 }\n", true},
+		{"literal-block", "m: |\n  x\n", "m: \"x\\n\"\n", true},
+		{"int-and-float-differ", "m: 1\n", "m: 1.0\n", false},
 		{"missing-key", "m: { a: 1 }\n", "m: { b: 1 }\n", false},
 	}
 	for _, tt := range tests {
@@ -480,24 +506,37 @@ func TestSameValueAndUnknownKeyLookup(t *testing.T) {
 			}
 		})
 	}
-	before := parse(string(mustSplit(t, existingConcept)))
-	for _, p := range unknownKeyPaths {
-		v, ok := lookupUnknownKey(before, p.parent, p.key)
-		if !ok {
-			t.Errorf("existingConcept に未知のキー %v/%s がない", p.parent, p.key)
-			continue
-		}
-		if !findUnknownKey(before, p.parent, p.key, v) {
-			t.Errorf("findUnknownKey が %v/%s を見つけない", p.parent, p.key)
-		}
+	// lostUnknownKeys: 仕様外のキーの値が意味の上で変わらなければ失われていない
+	lostTests := []struct {
+		name    string
+		in, out string
+		lost    int
+	}{
+		{"same", completeFM, completeFM, 0},
+		{"equivalent-integer-notation", "x-a: 1\n", "x-a: 0x1\n", 0},
+		{"known-key-changed", "title: a\nx-a: 1\n", "title: b\nx-a: 1\n", 0},
+		{"top-level-dropped", "x-a: 1\n", "type: A\n", 1},
+		{"value-changed", "x-a: 1\n", "x-a: 2\n", 1},
+		{"attester-key-dropped", "attester: { resource: /a.py, x-m: s }\n", "attester: { resource: /a.py }\n", 1},
+		{"list-entry-key-dropped", "sources: [{ resource: a, x-c: h }]\n", "sources: [{ resource: a }]\n", 1},
+		{"list-to-bare-mapping", "sources: [{ resource: a, x-c: h }]\n", "sources: { resource: a, x-c: h }\n", 0},
+		{"list-reordered", "sources: [{ resource: a, x-c: 1 }, { resource: b, x-c: 2 }]\n", "sources: [{ resource: b, x-c: 2 }, { resource: a, x-c: 1 }]\n", 0},
+		{"moved-to-other-entry", "sources: [{ resource: a, x-c: 1 }, { resource: b }]\n", "sources: [{ resource: a }, { resource: b, x-c: 1 }]\n", 1},
+		{"nested-window-key-dropped", "sources: [{ resource: a, usage_window: { from: x, x-t: u } }]\n", "sources: [{ resource: a, usage_window: { from: x } }]\n", 1},
 	}
-	// 1 要素のリストを単独のマッピングに書き換えても見つかる(§5.2)
-	single := parse("sources: { id: s1, x-acme-confidence: high }\n")
-	want := parse("v: high\n").Content[1]
-	if !findUnknownKey(single, []string{"sources", "[]"}, "x-acme-confidence", want) {
-		t.Error("単独のマッピングの中の未知のキーが見つからない")
+	for _, tt := range lostTests {
+		t.Run("lost/"+tt.name, func(t *testing.T) {
+			if got := lostUnknownKeys(parse(tt.in), parse(tt.out), "", specSchema); len(got) != tt.lost {
+				t.Errorf("lostUnknownKeys = %q、期待は %d 件", got, tt.lost)
+			}
+		})
 	}
 }
+
+var completeFM = func() string {
+	fm, _, _, _ := splitFrontmatter([]byte(completeComputation))
+	return string(fm)
+}()
 
 func mustSplit(t *testing.T, src string) []byte {
 	t.Helper()

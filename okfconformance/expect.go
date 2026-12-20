@@ -106,7 +106,7 @@ func (e statusIs) check(t *testing.T, s *Snapshot) {
 }
 func (e statusIs) conceptIDs() []string { return []string{e.id} }
 
-// tagsAre: タグ。nil と空は同じに扱う。順序は問わない(重複は数える)。
+// tagsAre: タグ。nil と空は同じに扱う。集合として比べる(仕様は順序と重複に意味を与えていない)。
 type tagsAre struct {
 	id   string
 	want []string
@@ -114,16 +114,11 @@ type tagsAre struct {
 
 func (e tagsAre) check(t *testing.T, s *Snapshot) {
 	t.Helper()
-	if c, ok := concept(t, s, e.id); ok && !slices.Equal(sorted(c.Tags), sorted(e.want)) {
-		t.Errorf("%s の Tags = %q、期待は %q(順序は問わない)", e.id, c.Tags, e.want)
+	if c, ok := concept(t, s, e.id); ok && !slices.Equal(sortedSet(c.Tags), sortedSet(e.want)) {
+		t.Errorf("%s の Tags = %q、期待は %q(集合として比べる。順序と重複は問わない)", e.id, c.Tags, e.want)
 	}
 }
 
-func sorted(s []string) []string {
-	out := slices.Clone(s)
-	slices.Sort(out)
-	return out
-}
 func (e tagsAre) conceptIDs() []string { return []string{e.id} }
 
 // sourcesAre: sources のエントリ。nil と空は同じに扱う。順序は問わない。
@@ -199,6 +194,7 @@ func formatSources(ss []Source) string {
 func (e sourcesAre) conceptIDs() []string { return []string{e.id} }
 
 // paramsAre: parameters のエントリ。nil と空は同じに扱う。
+// 仕様は parameters の順序に意味を与えていない(名前で束縛する)ので、集合として比べる。
 type paramsAre struct {
 	id   string
 	want []Parameter
@@ -206,9 +202,21 @@ type paramsAre struct {
 
 func (e paramsAre) check(t *testing.T, s *Snapshot) {
 	t.Helper()
-	if c, ok := concept(t, s, e.id); ok && !slices.Equal(c.Parameters, e.want) {
-		t.Errorf("%s の Parameters = %+v、期待は %+v", e.id, c.Parameters, e.want)
+	c, ok := concept(t, s, e.id)
+	if !ok {
+		return
 	}
+	if got, want := sortedParams(c.Parameters), sortedParams(e.want); !slices.Equal(got, want) {
+		t.Errorf("%s の Parameters = %+v、期待は %+v(順序は問わない)", e.id, c.Parameters, e.want)
+	}
+}
+
+func sortedParams(ps []Parameter) []Parameter {
+	out := slices.Clone(ps)
+	slices.SortFunc(out, func(a, b Parameter) int {
+		return strings.Compare(fmt.Sprintf("%s\x00%s\x00%v", a.Name, a.Type, a.Required), fmt.Sprintf("%s\x00%s\x00%v", b.Name, b.Type, b.Required))
+	})
+	return out
 }
 func (e paramsAre) conceptIDs() []string { return []string{e.id} }
 
@@ -365,3 +373,37 @@ func checkEdgeEndpoints(t *testing.T, s *Snapshot) {
 		}
 	}
 }
+
+// expectFunc: ケースに固有の期待。ids は自己検査のために参照する概念 ID。
+type expectFunc struct {
+	ids []string
+	fn  func(t *testing.T, s *Snapshot)
+}
+
+func (e expectFunc) check(t *testing.T, s *Snapshot) { t.Helper(); e.fn(t, s) }
+func (e expectFunc) conceptIDs() []string            { return e.ids }
+
+// runtimeIs: `runtime` の値がそのまま保たれていること(§10.2、§11.2 規則 4)。
+type runtimeIs struct{ id, want string }
+
+func (e runtimeIs) check(t *testing.T, s *Snapshot) {
+	t.Helper()
+	if c, ok := concept(t, s, e.id); ok && c.Runtime != e.want {
+		t.Errorf("%s の Runtime = %q、期待は %q", e.id, c.Runtime, e.want)
+	}
+}
+func (e runtimeIs) conceptIDs() []string { return []string{e.id} }
+
+// receiptIs: `executor.receipt` で宣言されたフィールドの集合(§10.2)。
+type receiptIs struct {
+	id   string
+	want []string
+}
+
+func (e receiptIs) check(t *testing.T, s *Snapshot) {
+	t.Helper()
+	if c, ok := concept(t, s, e.id); ok && !slices.Equal(sortedSet(c.Receipt), sortedSet(e.want)) {
+		t.Errorf("%s の Receipt = %q、期待は %q(順序は問わない)", e.id, c.Receipt, e.want)
+	}
+}
+func (e receiptIs) conceptIDs() []string { return []string{e.id} }

@@ -11,16 +11,18 @@ type bundleCase struct {
 	fx   fixture
 	want bool // 適合なら true
 	// mayBad は不適合のときに Violations に出てよいファイル。
-	// スイートは、Violations が空でなく、そのファイルがすべて mayBad に含まれることを確かめる。
+	// Violations は任意。入っていれば、そのファイルがすべて mayBad に含まれることを確かめる。
 	// 違反をすべて列挙することは求めない(最初の違反で止まる検証器も正しい)。
 	mayBad []string
+	// matrix は行列から作ったケースなら行列の名前(matrix_bundle.go)。
+	matrix string
 }
 
 // badYAML はバンドルの外やドットファイルに置く、YAML として解釈できない frontmatter。
 const badYAML = "---\ntype: [unclosed\n---\n"
 
 // bundleCases は層 A のケースの表。
-var bundleCases = []bundleCase{
+var bundleCases = concat([]bundleCase{
 	// 適合するバンドル
 	{id: "§11.1/minimal-concept-with-only-type", fx: fixture{dir: "minimal"}, want: true},
 	{id: "§11.1/appendix-a-bundle", fx: fixture{dir: "appendix-a"}, want: true},
@@ -57,7 +59,6 @@ var bundleCases = []bundleCase{
 	{id: "§11.2/attestation-fixture-stays-conformant", fx: fixture{dir: "attestation"}, want: true},
 	{id: "§11.2/unknown-keys-fixture-stays-conformant", fx: fixture{dir: "unknown-keys"}, want: true},
 	{id: "§11.2/links-fixture-stays-conformant", fx: fixture{dir: "links"}, want: true},
-	{id: "§11.2/absent-and-empty-values-stay-conformant", fx: absentValuesFixture, want: true},
 	{id: "§12/unknown-okf-version-stays-conformant", fx: fixture{dir: "future-version"}, want: true},
 
 	// 適合しないバンドル
@@ -76,7 +77,7 @@ var bundleCases = []bundleCase{
 	{id: "§9/log-date-heading-without-zero-padding", fx: fixture{dir: "conformance/ng-log-date-unpadded"}, mayBad: []string{"log.md"}},
 	{id: "§9/log-dates-not-newest-first", fx: fixture{dir: "conformance/ng-log-oldest-first"}, mayBad: []string{"log.md"}},
 	{id: "§9/subdirectory-log-dates-not-newest-first", fx: fixture{dir: "conformance/ng-sub-log-oldest-first"}, mayBad: []string{"sub/log.md"}},
-}
+}, violationCases(), yamlFormBundleCases(), consumerMatrixInputCases())
 
 func runBundle(t *testing.T, impl BundleChecker) {
 	for _, tc := range bundleCases {
@@ -96,9 +97,6 @@ func runBundle(t *testing.T, impl BundleChecker) {
 				return
 			}
 			got := violationFiles(rep.Violations)
-			if len(got) == 0 {
-				t.Errorf("不適合なのに Violations が空")
-			}
 			for _, f := range got {
 				if !slices.Contains(tc.mayBad, f) {
 					t.Errorf("違反のファイル %q は不適合の原因ではない。原因になりうるのは %q", f, tc.mayBad)
