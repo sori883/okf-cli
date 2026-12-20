@@ -1,0 +1,4 @@
+ID                    TYPE                  STATUS      TIER               FRESHNESS  ATTESTABLE
+computations/revenue  Attested Computation  stable      machine-confirmed  stale      yes
+metrics/old-revenue   Metric                deprecated  unverified         fresh      no
+metrics/revenue       Metric                stable      human-reviewed     fresh      no

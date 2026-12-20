@@ -1,0 +1,7 @@
+digraph okf {
+  "computations/revenue";
+  "metrics/old-revenue";
+  "metrics/revenue";
+  "metrics/old-revenue" -> "metrics/revenue" [label="superseded_by"];
+  "metrics/revenue" -> "computations/revenue" [label="link"];
+}

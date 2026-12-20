@@ -1,0 +1,16 @@
+id          calc/margin
+runtime     postgres
+executor    /run/postgres.md
+receipt     query_id, executed_sql
+attester    /checks/margin.py
+attestable  yes
+
+parameters
+  NAME    TYPE    REQUIRED
+  from    date    yes
+  region  string  no
+
+computation (file calc/sql/margin.sql)
+SELECT region, margin
+FROM finance.margin
+WHERE day >= :from

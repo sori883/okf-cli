@@ -1,0 +1,36 @@
+id             computations/margin
+path           computations/margin.md
+type           Attested Computation
+title          Gross margin
+description    -
+resource       -
+tags           -
+status         stable
+superseded_by  -
+tier           machine-confirmed
+freshness      malformed
+stale_after    malformed "soon"
+generated      human:alice at 2026-05-01T00:00:00Z
+attestable     yes
+
+verified (current)
+  process:nightly  2026-05-02T00:00:00Z
+
+verified (not current)
+  human:alice  malformed "yesterday"
+
+sources
+  ID      RESOURCE                    AUTHOR  USAGE_COUNT  USAGE_WINDOW  LAST_MODIFIED
+  ledger  https://example.com/ledger  -       -            -             malformed "2026-13-01"
+
+outgoing
+  VIA                 VALUE                       TARGET
+  sources[].resource  https://example.com/ledger  url
+  attester.resource   /checks/margin.py           file checks/margin.py
+  link                revenue.md                  concept computations/revenue
+  link                /tables/orders.md           missing tables/orders.md
+  link                ../../notes.md              external
+  link                revenue.md?draft=1          unresolved
+
+incoming
+  (none)

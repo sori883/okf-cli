@@ -1,0 +1,97 @@
+{
+  "id": "computations/revenue",
+  "path": "computations/revenue.md",
+  "type": "Attested Computation",
+  "title": "Revenue for fiscal year",
+  "description": "Recognized revenue for a fiscal year, per Finance's definition.",
+  "resource": "",
+  "tags": [
+    "finance"
+  ],
+  "status": "stable",
+  "status_known": true,
+  "superseded_by": "",
+  "tier": "machine-confirmed",
+  "freshness": "stale",
+  "stale_after": {
+    "raw": "2026-08-31",
+    "time": "2026-08-31T00:00:00Z"
+  },
+  "generated": {
+    "by": "reference_agent/gemini-2.5-pro",
+    "at": {
+      "raw": "2026-06-20T14:00:00Z",
+      "time": "2026-06-20T14:00:00Z"
+    }
+  },
+  "verified": [
+    {
+      "by": "human:ahormati",
+      "at": {
+        "raw": "2026-06-10T09:00:00Z",
+        "time": "2026-06-10T09:00:00Z"
+      },
+      "current": false
+    },
+    {
+      "by": "process:finance-nightly",
+      "at": {
+        "raw": "2026-06-26T02:00:00Z",
+        "time": "2026-06-26T02:00:00Z"
+      },
+      "current": true
+    }
+  ],
+  "sources": [
+    {
+      "id": "rev-policy",
+      "resource": "https://wiki.acme/finance/revenue-recognition",
+      "title": "Revenue recognition policy",
+      "author": "team:finance-fpa",
+      "usage_count": 5000,
+      "usage_window": {
+        "from": "2026-06-01T00:00:00Z",
+        "to": "2026-06-30T00:00:00Z"
+      },
+      "last_modified": {
+        "raw": "2026-04-02",
+        "time": "2026-04-02T00:00:00Z"
+      }
+    }
+  ],
+  "attestable": true,
+  "attestable_missing": [],
+  "outgoing": [
+    {
+      "via": "sources[].resource",
+      "value": "https://wiki.acme/finance/revenue-recognition",
+      "kind": "url",
+      "path": "",
+      "exists": false,
+      "concept": ""
+    },
+    {
+      "via": "executor.resource",
+      "value": "/references/run-on-bq.md",
+      "kind": "in-bundle",
+      "path": "references/run-on-bq.md",
+      "exists": true,
+      "concept": ""
+    },
+    {
+      "via": "attester.resource",
+      "value": "/references/sql-equality.py",
+      "kind": "in-bundle",
+      "path": "references/sql-equality.py",
+      "exists": true,
+      "concept": ""
+    }
+  ],
+  "incoming": [
+    {
+      "from": "metrics/revenue",
+      "via": "link"
+    }
+  ],
+  "frontmatter": "type: Attested Computation\ntitle: Revenue for fiscal year\ndescription: Recognized revenue for a fiscal year, per Finance's definition.\ntags: [finance]\nruntime: bigquery\nparameters:\n  - { name: year, type: integer, required: true }\nexecutor:\n  resource: /references/run-on-bq.md\n  receipt: [job_id, executed_sql, result]\nattester:\n  resource: /references/sql-equality.py\ngenerated: { by: reference_agent/gemini-2.5-pro, at: \"2026-06-20T14:00:00Z\" }\nverified:\n  - { by: \"human:ahormati\", at: \"2026-06-10T09:00:00Z\" }\n  - { by: \"process:finance-nightly\", at: \"2026-06-26T02:00:00Z\" }\nstale_after: \"2026-08-31\"\nsources:\n  - id: rev-policy\n    resource: https://wiki.acme/finance/revenue-recognition\n    title: Revenue recognition policy\n    author: \"team:finance-fpa\"\n    usage_count: 5000\n    last_modified: \"2026-04-02\"\nusage_window: { from: \"2026-06-01\", to: \"2026-06-30\" }\n"
+}

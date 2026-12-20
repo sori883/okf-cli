@@ -1,0 +1,63 @@
+{
+  "concepts": [
+    {
+      "id": "computations/revenue",
+      "path": "computations/revenue.md",
+      "type": "Attested Computation",
+      "title": "Revenue for fiscal year",
+      "description": "Recognized revenue for a fiscal year, per Finance's definition.",
+      "tags": [
+        "finance"
+      ],
+      "status": "stable",
+      "status_known": true,
+      "superseded_by": "",
+      "tier": "machine-confirmed",
+      "freshness": "stale",
+      "stale_after": {
+        "raw": "2026-08-31",
+        "time": "2026-08-31T00:00:00Z"
+      },
+      "attestable": true,
+      "replaces": []
+    },
+    {
+      "id": "metrics/old-revenue",
+      "path": "metrics/old-revenue.md",
+      "type": "Metric",
+      "title": "Revenue (old)",
+      "description": "Superseded definition of revenue.",
+      "tags": [],
+      "status": "deprecated",
+      "status_known": true,
+      "superseded_by": "/metrics/revenue.md",
+      "tier": "unverified",
+      "freshness": "fresh",
+      "stale_after": null,
+      "attestable": false,
+      "replaces": []
+    },
+    {
+      "id": "metrics/revenue",
+      "path": "metrics/revenue.md",
+      "type": "Metric",
+      "title": "Revenue",
+      "description": "Recognized revenue for a fiscal year.",
+      "tags": [
+        "finance",
+        "revenue"
+      ],
+      "status": "stable",
+      "status_known": true,
+      "superseded_by": "",
+      "tier": "human-reviewed",
+      "freshness": "fresh",
+      "stale_after": {
+        "raw": "2026-12-31T00:00:00Z",
+        "time": "2026-12-31T00:00:00Z"
+      },
+      "attestable": false,
+      "replaces": []
+    }
+  ]
+}

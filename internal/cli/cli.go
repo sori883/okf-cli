@@ -94,6 +94,9 @@ func newRootCmd(env Env) *cobra.Command {
 
 	root.AddCommand(newVersionCmd(env.Version, &g))
 	root.AddCommand(newCheckCmd(env.Dir, &g))
+	root.AddCommand(newListCmd(env.Dir, &g))
+	root.AddCommand(newShowCmd(env.Dir, &g))
+	root.AddCommand(newGraphCmd(env.Dir, &g))
 
 	return root
 }
