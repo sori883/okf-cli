@@ -15,3 +15,6 @@
 # 作業用
 /.space/
 /tmp/
+
+# GoReleaser
+/dist/

@@ -1,1 +1,212 @@
-# okf-cli
+# okf
+
+okf は、[Open Knowledge Format (OKF) v0.3](.docs/okf-v0.3/SPEC.md) のバンドルを調べる、読む、書くためのコマンドです。バンドルが仕様に適合しているかを判定し、概念の一覧と信頼のティアと鮮度を出し、概念のファイルと `index.md` を変えていないバイトを保ったまま書き換えます。
+
+## インストール
+
+Go 1.27 以降があれば、`go install` で入ります。
+
+```sh
+go install github.com/sori883/okf-cli/cmd/okf@v0.1.0
+```
+
+ビルド済みのバイナリは [GitHub Releases](https://github.com/sori883/okf-cli/releases) にあります。Linux、macOS、Windows のそれぞれに amd64 と arm64 があります。アーカイブの名前は `okf_<版>_<OS>_<アーキテクチャ>.tar.gz` で、Windows だけ `.zip` です。同じページの `checksums.txt` で中身を確かめます。
+
+```sh
+shasum -a 256 -c checksums.txt --ignore-missing
+```
+
+`okf version` は入れた版を出します。リリースのバイナリと `go install ...@v0.1.0` はどちらも `okf v0.1.0` です。
+
+### シェルの補完
+
+`okf completion <shell>` は補完のスクリプトを標準出力に出します。シェルは `bash`、`zsh`、`fish`、`powershell` です。
+
+```sh
+# bash(~/.bashrc に書く)
+eval "$(okf completion bash)"
+
+# zsh(compinit の後に。~/.zshrc に書く)
+source <(okf completion zsh)
+
+# fish
+okf completion fish > ~/.config/fish/completions/okf.fish
+
+# PowerShell
+okf completion powershell | Out-String | Invoke-Expression
+```
+
+## 使ってみる
+
+空のディレクトリからバンドルを作り、概念を 1 つ足して、適合を確かめます。下の出力は実際に流したものです。
+
+```console
+$ okf init acme
+index.md
+$ cd acme
+$ okf new metrics/revenue --type Metric --by human:alice --now 2026-09-01T00:00:00Z
+metrics/revenue.md
+$ okf set metrics/revenue title Revenue
+metrics/revenue.md
+$ okf set metrics/revenue description 'Recognized revenue for a fiscal year.'
+metrics/revenue.md
+$ okf index
+index.md
+metrics/index.md
+$ okf check
+conformant: 0 violations, 0 warnings
+$ okf list
+ID               TYPE    STATUS  TIER        FRESHNESS  ATTESTABLE
+metrics/revenue  Metric  stable  unverified  fresh      no
+$ okf index --check
+$
+```
+
+書くコマンド(`init`、`new`、`set`、`index`)は、変わったファイルのパスを 1 行に 1 つ出します。何も変わらなければ、テキストでは何も出さず、JSON では `{"changed": []}` を出します。この時点の `metrics/revenue.md` は次のとおりです。
+
+```
+---
+type: "Metric"
+generated: { by: "human:alice", at: "2026-09-01T00:00:00Z" }
+title: "Revenue"
+description: "Recognized revenue for a fiscal year."
+---
+```
+
+`okf index` が書いた `metrics/index.md` は次のとおりです。
+
+```
+# Metric
+
+* [Revenue](revenue.md) - Recognized revenue for a fiscal year.
+```
+
+## コマンド
+
+| コマンド | 引数とフラグ | すること | 終了コード |
+| :-- | :-- | :-- | :-- |
+| `okf check [dir]` | `--strict` | バンドルの適合(§11.1)を判定し、違反と警告を出す | 0: 違反なし。1: 違反がある、または `--strict` で警告がある。2 |
+| `okf list` | `--type T`、`--tag T`、`--status S`、`--tier T`、`--stale`、`--current` | 概念を 1 行に 1 つ出す | 0、2 |
+| `okf show <id>` | `--computation` | 概念を 1 つ詳しく出す。`--computation` は Attested Computation の契約と computation を出す | 0、2 |
+| `okf graph` | | バンドルグラフ(§6.4)の辺を出す | 0、2 |
+| `okf init [dir]` | | ディレクトリをバンドルルートにする。`okf_version: "0.3"` を持つ `index.md` を作るか、足す | 0、2 |
+| `okf new <id>` | `--type T`(必須)、`--by ACTOR` | 概念のファイル `<id>.md` を作る。`--by` があれば `generated` を書く | 0、2 |
+| `okf set <id> <key> <value>` | | 概念の frontmatter のトップレベルのキーに文字列を設定する。ほかの行は 1 バイトも変えない | 0、2 |
+| `okf index` | `--check` | `index.md` を作り直す。`--check` は何も書かず、変わるファイルを出す | 0。1: `--check` で変わるファイルがある。2 |
+| `okf version` | | 版を出す | 0、2 |
+| `okf completion <shell>` | `bash`、`zsh`、`fish`、`powershell` | 補完のスクリプトを出す | 0、2 |
+
+`list` の絞り込みのフラグは繰り返せます。同じフラグの中は OR、フラグどうしは AND です。`--tier` の値は `unverified`、`machine-confirmed`、`human-reviewed` のどれかです。`--status` は書かれた値と完全一致で比べ、`status` のない概念は `stable` です。`--current` は現在の知識(§5.4)に絞ります。`deprecated` の概念は除き、`superseded_by` をたどった置き換え先を行に加えます。`REPLACES` の列には、その行が置き換えた `deprecated` の概念の ID を出します。
+
+`okf new` は、既存のファイル、予約ファイル名(`index`、`log`)、規則に合わない ID を断ります。`okf set` は、値をそのバイトだけで置き換えられない形のキーと、規則に合わない値を断ります。どちらも断ったときはファイルを変えず、終了コード 2 です。
+
+### すべてのコマンドに共通のフラグ
+
+| フラグ | 値 | 既定 |
+| :-- | :-- | :-- |
+| `--root DIR` | バンドルルート | 今のディレクトリから上へたどり、frontmatter のある `index.md` を持つ最も近いディレクトリ。なければ今のディレクトリ |
+| `--format F` | `text`、`json`。`graph` だけは `dot`、`mermaid` も受ける。`completion` は値に関係なくスクリプトを出す | `text` |
+| `--now T` | RFC 3339 の日時(`2026-09-01T00:00:00Z`)か日付(`2026-09-01`) | システムの時計 |
+
+`check [dir]` と `init [dir]` の `dir` はルートそのもので、上へたどりません。`init` は `dir` も `--root` もなければ今のディレクトリをルートにし、このときも上へたどりません。`dir` と `--root` を両方渡すと終了コード 2 です。
+
+### 終了コード
+
+| コード | 場面 |
+| :-- | :-- |
+| 0 | 成功 |
+| 1 | `check` の違反、`check --strict` の警告、`index --check` の差分 |
+| 2 | 引数とフラグの誤り、存在しない ID、コマンドが受けない `--format`、ルートや I/O の失敗、書き込みの拒否 |
+
+終了コードが 2 のとき、標準出力には何も出さず、標準エラーに `okf: <理由>` を出します。
+
+```console
+$ okf show nope
+okf: nope: no such concept
+$ okf list --format dot
+okf: list does not support --format dot
+```
+
+## 出力の形式
+
+`--format text` は人が読む表です。パスはバンドルルートからの相対パスで、区切りは `/` です。時刻は UTC の RFC 3339 です。
+
+`--format json` は 1 回の実行で 1 つの JSON のオブジェクトを出します。フィールドの順と名前は決まっていて、スクリプトやエージェントから読めます。標準エラーの文は JSON にしません。
+
+```console
+$ okf list --format json
+{
+  "concepts": [
+    {
+      "id": "metrics/revenue",
+      "path": "metrics/revenue.md",
+      "type": "Metric",
+      "title": "Revenue",
+      "description": "Recognized revenue for a fiscal year.",
+      "tags": [],
+      "status": "stable",
+      "status_known": true,
+      "superseded_by": "",
+      "tier": "unverified",
+      "freshness": "fresh",
+      "stale_after": null,
+      "attestable": false,
+      "replaces": []
+    }
+  ]
+}
+```
+
+`okf graph` は `--format dot`(Graphviz)と `--format mermaid` で図を出します。各コマンドの出力の形は [設計の 3 章](.docs/design.md) にあります。
+
+## `--now`
+
+`--now` は、鮮度の判定と `okf new --by` の `generated.at` に使う現在時刻です。省くとシステムの時計を使います。同じバンドルと同じ `--now` なら、出力はいつ流しても同じです。
+
+```console
+$ okf set metrics/revenue stale_after 2026-12-31
+metrics/revenue.md
+$ okf list --stale --now 2026-09-01
+ID  TYPE  STATUS  TIER  FRESHNESS  ATTESTABLE
+$ okf list --stale --now 2027-01-01
+ID               TYPE    STATUS  TIER        FRESHNESS  ATTESTABLE
+metrics/revenue  Metric  stable  unverified  stale      no
+```
+
+`--now` の値は、そのコマンドが使わなくても検査します。`okf version --now soon` も終了コード 2 です。
+
+## テスト
+
+`go test ./...` ですべてのテストが流れます。テストは 2 種類です。
+
+- 適合スイート(`okfconformance/`)は、仕様の要件を固定の入力と期待値で確かめます。層は A(バンドルの適合)、B(コンシューマの規則)、B2(現在の知識)、C(警告)、D(書き込み)の 5 つです。`internal/okf/conformance_test.go` のアダプタを通して流します。
+- アプリのテストは、スイートが見ないこと(CLI の振る舞い、出力の形、失敗のしかた、[決定の一覧](.docs/decisions.md) の挙動、書き込みの安全と冪等)を確かめます。コマンドのテストはデータで書き、`internal/cli/testdata/cases/<command>/<case>/` に引数、期待する標準出力、終了コード、実行後のファイルの木を置きます。`cmd/okf/e2e_test.go` はビルドしたバイナリで `init` から `check` までを流します(`-short` ではスキップ)。
+
+スイートの層ごとの結果は次で見られます。
+
+```sh
+go test ./internal/okf -run TestOKFConformance -v
+```
+
+テストは実装より先に書き、ステップごとに `tests-N` のタグを打ちます。いったん入ったテストは変えません。`*_test.go` と `testdata/` は足すことだけができ、変更、削除、改名はできません。`okfconformance/`、`.docs/okf-v0.3/`、`internal/refimpl/` は一切変えません。`scripts/check-frozen.sh <base-ref>` がこの規則を確かめます。作業ツリーの未コミットの変更も見ます。CI はプルリクエストごとに base に対して流します。
+
+```sh
+scripts/check-frozen.sh tests-5
+```
+
+CI は、ほかに `go vet`、`go test -race`、golangci-lint、govulncheck、`goreleaser check` を流します。
+
+## 既知の制限
+
+- frontmatter を読む `yaml.v3` は、一部の入力を YAML 1.1 の規則で読みます。`%YAML 1.2` の指示を断り、キーに付いた `!` のタグを無視し、NEL、LS、PS を改行として扱います。そうした frontmatter は違反と判定されることがあります。
+- Markdown の入れ子が極端に深いファイル(数十 MB)は、goldmark の中でスタックを使い切ることがあります。ファイルの大きさと深さに上限はありません。
+- URI 参照として正しいかは、文字の規則(決定 D35)で判定します。RFC 3986 の全体ではありません。
+- v0.1.0 には次のものがありません。`verify`、`deprecate`、`log` のコマンド。executor と attester の実行。v0.2 以前の互換の読み方。
+
+## 文書
+
+- [`.docs/design.md`](.docs/design.md): 設計。データの形、エラーのモデル、CLI の仕様、テストの計画。
+- [`.docs/decisions.md`](.docs/decisions.md): 仕様が決めていない場面での挙動の決定(D01 から)。
+- [`.docs/okf-cli-plan.html`](.docs/okf-cli-plan.html): 何を作り、何を作らないかの計画。
+- [`.docs/okf-v0.3/SPEC.md`](.docs/okf-v0.3/SPEC.md): OKF v0.3 の仕様。
+- [`okfconformance/README.md`](okfconformance/README.md): 適合スイートの使い方と、層ごとの対象。

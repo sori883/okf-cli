@@ -1,0 +1,47 @@
+# GoReleaser の設定(設計 5.3 ステップ 5)。v* のタグを push すると .github/workflows/release.yml が流す。
+version: 2
+
+# アーカイブの名前はリポジトリ名(okf-cli)ではなくコマンドの名前にする。
+project_name: okf
+
+git:
+  # tests-N は凍結の検査の基準で、版ではない。glob は GoReleaser Pro だけなので名前を並べる。
+  ignore_tags:
+    - tests-0
+    - tests-1
+    - tests-2
+    - tests-3
+    - tests-4
+    - tests-5
+
+builds:
+  - main: ./cmd/okf
+    binary: okf
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - linux
+      - darwin
+      - windows
+    goarch:
+      - amd64
+      - arm64
+    flags:
+      - -trimpath
+    ldflags:
+      # okf version が設計 3.3 のとおり v 付きの版(okf v0.1.0)を出すよう、.Version ではなく .Tag を埋める。
+      - -s -w -X main.version={{ .Tag }}
+    mod_timestamp: "{{ .CommitTimestamp }}"
+
+archives:
+  - formats: [tar.gz]
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+
+checksum:
+  name_template: checksums.txt
+
+changelog:
+  sort: asc
