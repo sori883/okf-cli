@@ -10,7 +10,8 @@ import (
 
 // 値が占める範囲の決め方(D49)。期待の出力は「変えるのは値のバイト列だけ」から手で導いた。
 // 末尾の改行を残すブロックスカラー(|+、>+)では、後ろの空行も値のバイト列。
-// タグは値の一部なので消えるが、タグと行末のコメントの間の空白は値の外なので残る。
+// タグは値の一部なので、後ろの区切りの空白 1 つと一緒に消える(TestSetFieldKeepsCommentAfterTag が固定している)。
+// その後ろに続く空白は値の外なので残る。
 
 var valueSpanCases = []setFieldCase{
 	{
@@ -42,12 +43,12 @@ var valueSpanCases = []setFieldCase{
 	{
 		name: "spaces between a tag and its comment", key: "status", value: "x",
 		src:  "---\ntype: Reference\nstatus: !!str   # old state\n  stable\n---\n",
-		want: "---\ntype: Reference\nstatus:    # old state\n  \"x\"\n---\n",
+		want: "---\ntype: Reference\nstatus:   # old state\n  \"x\"\n---\n",
 	},
 	{
 		name: "a tab between a tag and its comment", key: "status", value: "x",
 		src:  "---\ntype: Reference\nstatus: !!str \t# old state\n  stable\n---\n",
-		want: "---\ntype: Reference\nstatus:  \t# old state\n  \"x\"\n---\n",
+		want: "---\ntype: Reference\nstatus: \t# old state\n  \"x\"\n---\n",
 	},
 }
 
