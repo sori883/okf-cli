@@ -105,6 +105,9 @@ OKF v0.3 の仕様(`.docs/okf-v0.3/SPEC.md`)が決めていない場面で、okf
 | D67 | `okf revise` と `verified` | 消さない。前の事象は `generated.at` より前になるので、ティアの計算から外れる。次の `okf verify` が置き換える | §5.3(earlier events stay in the file as history) | 6 |
 | D68 | `okf deprecate` の置き換え先 | 置き換え先は概念の ID で受け、ルートからのパス(先頭の `/`、ID の要素ごとの percent-encoding、`.md`)で書く。`status` と `superseded_by` は 1 回の書き込みで書き、どちらかを書けなければどちらも書かない。書き方は `okf set` と同じで、今の値が同じ文字列なら書き直さない(D47、D49)。存在しない先と概念でない先(`.md` を付けた ID を含む)は `ErrNoConcept`、自分自身と循環は `ErrInvalidValue`。循環は、実効の置き換え先(渡した ID、省いたときは今の `superseded_by` が指す概念)から、`status` を見ずに `superseded_by` をたどり、自分に戻るか同じ概念に 2 度当たれば断る。概念を指さない `superseded_by` に当たればそこで止める。D45 と違って `status` を見ないのは、今は deprecated でない先も、後で deprecated にすると循環になるため。`--superseded-by` を省けば今の `superseded_by` は残す(概念を指さない値もそのまま)。空の `--superseded-by` は断る(`ErrInvalidValue`) | §5.4、§6 | 7 |
 | D69 | `okf deprecate` と来歴 | `generated` と `verified` を変えない。引退は内容の変更ではないので、信頼のティアも変わらない | §5.2、§5.4 | 7 |
+| D70 | `okf log` の日付と置き場所 | 今日の節がなければ最初の日付の見出しの前(日付の見出しがなければファイルの最後)に作り、あれば節のリストの最後に足す。見出しの深さとリストの記号は今のものに合わせる。足すのは 1 か所の連続したバイト列だけで、足した後に読み直し、check の診断が増えないこと、今日の節がリスト 1 つで最後の項目が足した行であることを確かめる。確かめられない形(frontmatter がある、今日の節がリスト 1 つでない、BOM、UTF-8 でない)は `ErrLogNotEditable`。文は 1 行で、前後の空白と制御文字は断る。`--kind` は 1 語。`--dir` は今あるディレクトリだけ。同じ引数で 2 回流すと 2 行足す | §9(日付で分けたエントリのリストとするが、足し方は決めない) | 8 |
+| D71 | `okf log` と日付の順 | 最初の日付の見出しが今日より後なら `ErrLogNotEditable` | §9(newest date first) | 8 |
+| D72 | ログの日付のタイムゾーン | 既定は UTC。バンドルルートの `index.md` の `x-okfcli-timezone`(IANA の名前)があればその日付。効くのは `okf log` の見出しだけ。読めない値(知らない名前、`Local`、文字列でない値)は `ErrInvalidValue` で断る。`okf init --timezone` はキーがなければ足し、同じ値なら何もせず、違う値なら `ErrInvalidValue`。`--now` の日付だけの値は UTC の 0 時なので、UTC より西のタイムゾーンでは前の日の見出しになる | §9(日付の見出しのタイムゾーンを決めない) | 8 |
 
 ## 4.8 CLI
 
