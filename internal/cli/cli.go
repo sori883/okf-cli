@@ -55,8 +55,18 @@ func Run(args []string, env Env) int {
 }
 
 // errorLines は標準エラーに出す行(設計 2.4)。1 つの error に 1 行で、*okf.ReadError だけは
-// 読めなかったファイルごとに 1 行。制御文字があれば引用する(D61)。
+// 読めなかったファイルごとに 1 行。途中で失敗した書き込みは、置き換え済みのファイルの行を先に出す。
+// 制御文字があれば引用する(D61)。
 func errorLines(err error) []string {
+	if pw, ok := errors.AsType[*partialWriteError](err); ok {
+		lines := make([]string, len(pw.written))
+		for i, p := range pw.written {
+			lines[i] = "already written: " + quoteControl(p)
+		}
+
+		return append(lines, errorLines(pw.err)...)
+	}
+
 	re, ok := errors.AsType[*okf.ReadError](err)
 	if !ok {
 		return []string{quoteControl(err.Error())}
@@ -99,6 +109,10 @@ func newRootCmd(env Env) *cobra.Command {
 	root.AddCommand(newListCmd(env.Dir, &g))
 	root.AddCommand(newShowCmd(env.Dir, &g))
 	root.AddCommand(graph)
+	root.AddCommand(newInitCmd(env.Dir, &g))
+	root.AddCommand(newNewCmd(env.Dir, &g))
+	root.AddCommand(newSetCmd(env.Dir, &g))
+	root.AddCommand(newIndexCmd(env.Dir, &g))
 
 	// --format の値は、コマンドがその値を使うかに関係なく、流す前に検査する(設計 3.1)。
 	root.PersistentPreRunE = func(cmd *cobra.Command, _ []string) error {

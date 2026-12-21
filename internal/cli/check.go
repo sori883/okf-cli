@@ -53,18 +53,28 @@ func newCheckCmd(dir string, g *globals) *cobra.Command {
 	return cmd
 }
 
-// bundleRoot はバンドルルート(設計 3.1)。位置引数(check だけ)と --root はルートそのもので、
+// bundleRoot はバンドルルート(設計 3.1)。位置引数(check と init)と --root はルートそのもので、
 // どちらもなければ dir から上へたどって探す(D56)。
 func bundleRoot(dir string, g *globals, args []string) (string, error) {
+	root, given, err := givenRoot(dir, g, args)
+	if err != nil || given {
+		return root, err
+	}
+
+	return okf.FindRoot(dir)
+}
+
+// givenRoot は位置引数か --root で渡したルート。どちらもなければ given は false。
+func givenRoot(dir string, g *globals, args []string) (root string, given bool, err error) {
 	switch {
 	case len(args) == 1 && g.root.set:
-		return "", errors.New("both a dir argument and --root were given")
+		return "", false, errors.New("both a dir argument and --root were given")
 	case len(args) == 1:
-		return inDir(dir, args[0]), nil
+		return inDir(dir, args[0]), true, nil
 	case g.root.set:
-		return inDir(dir, g.root.dir), nil
+		return inDir(dir, g.root.dir), true, nil
 	default:
-		return okf.FindRoot(dir)
+		return "", false, nil
 	}
 }
 
