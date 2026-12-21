@@ -29,4 +29,26 @@ if [ -n "$tests" ]; then
   fail=1
 fi
 
+# 既存のケースや共有バンドルにファイルを足すと、そのケースの入力や期待が変わる。追加でも失敗にする。
+fixture_dir() {
+  case "$1" in
+    */testdata/cases/*/*/*) printf '%s\n' "$1" | sed -E 's#(.*/testdata/cases/[^/]+/[^/]+)/.*#\1#' ;;
+    */testdata/bundles/*/*) printf '%s\n' "$1" | sed -E 's#(.*/testdata/bundles/[^/]+)/.*#\1#' ;;
+  esac
+}
+grown=""
+while IFS=$'\t' read -r status path; do
+  [ "$status" = "A" ] || continue
+  dir=$(fixture_dir "$path")
+  [ -n "$dir" ] || continue
+  if [ -n "$(git ls-tree -r --name-only "$base" -- "$dir" | head -n 1)" ]; then
+    grown+="$path"$'\n'
+  fi
+done <<<"$changed"
+if [ -n "$grown" ]; then
+  echo "既存のケースや共有バンドルにファイルが足されています:" >&2
+  printf '%s' "$grown" >&2
+  fail=1
+fi
+
 exit "$fail"

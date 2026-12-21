@@ -47,6 +47,18 @@ jobs:
         with:
           version: v2.16.0
 
+  goreleaser:
+    # リリースの設定(.goreleaser.yaml)が、タグを打つ前に壊れていないことを確かめる。
+    name: GoReleaser check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: goreleaser/goreleaser-action@v7
+        with:
+          version: "~> v2"
+          args: check
+
   vulncheck:
     name: Vulnerability check
     runs-on: ubuntu-latest

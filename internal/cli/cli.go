@@ -91,7 +91,8 @@ func newRootCmd(env Env) *cobra.Command {
 		SilenceErrors:      true,
 		SilenceUsage:       true,
 		DisableSuggestions: true,
-		CompletionOptions:  cobra.CompletionOptions{DisableDefaultCmd: true},
+		// cobra の既定の completion は知らないシェルでも使い方を出して 0 で終わるので、自前の completion を置く。
+		CompletionOptions: cobra.CompletionOptions{DisableDefaultCmd: true},
 	}
 	root.SetOut(env.Stdout)
 	root.SetErr(env.Stderr)
@@ -113,6 +114,7 @@ func newRootCmd(env Env) *cobra.Command {
 	root.AddCommand(newNewCmd(env.Dir, &g))
 	root.AddCommand(newSetCmd(env.Dir, &g))
 	root.AddCommand(newIndexCmd(env.Dir, &g))
+	root.AddCommand(newCompletionCmd())
 
 	// --format の値は、コマンドがその値を使うかに関係なく、流す前に検査する(設計 3.1)。
 	root.PersistentPreRunE = func(cmd *cobra.Command, _ []string) error {
