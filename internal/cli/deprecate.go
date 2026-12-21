@@ -1,6 +1,8 @@
 package cli
 
 import (
+	"fmt"
+
 	"github.com/spf13/cobra"
 
 	"github.com/sori883/okf-cli/internal/okf"
@@ -18,6 +20,11 @@ func newDeprecateCmd(dir string, g *globals) *cobra.Command {
 			root, err := bundleRoot(dir, g, nil)
 			if err != nil {
 				return err
+			}
+
+			// --superseded-by "" は省いたのではなく、ID のない置き換え先。
+			if cmd.Flags().Changed("superseded-by") && target == "" {
+				return fmt.Errorf("--superseded-by: %w: the ID is empty; give the ID of the concept that replaces this one, or leave the flag out", okf.ErrInvalidValue)
 			}
 
 			id := args[0]

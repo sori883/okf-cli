@@ -100,7 +100,7 @@ func (d *editor) planEdit(key, value string) (edit, error) {
 	case v.Anchor != "":
 		return edit{}, notEditable(key, whyAnchor)
 	case cur.Kind != yaml.ScalarNode:
-		return edit{}, notEditable(key, "the value is a list or a mapping, and okf set writes a single value; edit the value by hand")
+		return edit{}, notEditable(key, "the value is a list or a mapping, and okf writes a single value here; edit the value by hand")
 	case isString(cur) && cur.Value == value:
 		return edit{none: true}, nil
 	}
@@ -269,12 +269,12 @@ func escapeRune(r rune) string {
 // id は Read が見つけた概念の ID と完全一致で探す(なければ ErrNoConcept。ID の規則 D51 はかけない)。
 // ファイルのバイト列が変わったかを返す。
 func SetConceptField(root, id, key, value string) (changed bool, err error) {
-	return editConcept(root, id, func(src []byte) ([]byte, error) { return SetField(src, key, value) })
+	return editConcept(root, id, func(_ *Bundle, _ *Concept, src []byte) ([]byte, error) { return SetField(src, key, value) })
 }
 
 // editConcept は root のバンドルの概念 id のファイルに rewrite をかけ、変わっていれば原子的に書き換える(D55)。
-// ファイルのバイト列が変わったかを返す。
-func editConcept(root, id string, rewrite func(src []byte) ([]byte, error)) (changed bool, err error) {
+// rewrite は、読んだバンドル b と概念 c と、c のファイルのバイト列 src を受ける。ファイルのバイト列が変わったかを返す。
+func editConcept(root, id string, rewrite func(b *Bundle, c *Concept, src []byte) ([]byte, error)) (changed bool, err error) {
 	b, err := Read(root)
 	if err != nil {
 		return false, err
@@ -296,7 +296,7 @@ func editConcept(root, id string, rewrite func(src []byte) ([]byte, error)) (cha
 		return false, pathError(c.Path, err)
 	}
 
-	out, err := rewrite(src)
+	out, err := rewrite(b, c, src)
 	if err != nil {
 		return false, fmt.Errorf("%s: %w", c.Path, err)
 	}
