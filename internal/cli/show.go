@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"slices"
@@ -27,9 +28,9 @@ func newShowCmd(dir string, g *globals) *cobra.Command {
 				return err
 			}
 
-			c := b.Concept(args[0])
-			if c == nil {
-				return fmt.Errorf("%s: %w", args[0], okf.ErrNoConcept)
+			c, err := b.Find(args[0])
+			if err != nil {
+				return withoutSuffixHint(err)
 			}
 
 			w, now := cmd.OutOrStdout(), time.Time(g.now)
@@ -51,6 +52,16 @@ func newShowCmd(dir string, g *globals) *cobra.Command {
 	cmd.Flags().BoolVar(&computation, "computation", false, "show the Attested Computation contract and its computation")
 
 	return cmd
+}
+
+// withoutSuffixHint は、概念が見つからない error から、.md を付けた ID への案内を除く。ステップ 2 のケース
+// show/unknown-id が、その ID への okf show の文を完全一致で固定しているため(D73)。
+func withoutSuffixHint(err error) error {
+	if e, ok := errors.AsType[*okf.NoConceptError](err); ok && e.Hint != "" {
+		return &okf.NoConceptError{ID: e.ID, Reason: e.Reason}
+	}
+
+	return err
 }
 
 // section は show の 2〜5 の部分。見出しの前に空行を置き、行を 2 つの空白で字下げする。

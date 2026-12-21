@@ -280,9 +280,9 @@ func editConcept(root, id string, rewrite func(src []byte) ([]byte, error)) (cha
 		return false, err
 	}
 
-	c := b.Concept(id)
-	if c == nil {
-		return false, fmt.Errorf("%s: %w", id, ErrNoConcept)
+	c, err := b.Find(id)
+	if err != nil {
+		return false, err
 	}
 
 	r, err := openDir(b.Root)
