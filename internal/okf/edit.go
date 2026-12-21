@@ -164,20 +164,6 @@ func replaceScalar(fm []byte, indent int, v *yaml.Node, text string) (s splice, 
 	return splice{from: sp.from, to: sp.to, text: text}, ""
 }
 
-// scalarSpan は valueSpan の結果を、その範囲を単独で読み直して確かめてから返す(readsAs)。
-// 残すコメント(head、tail)のない範囲は、コメントを含まないことも確かめる。
-// alias は参照先が範囲の外にあるので、何も書いていない値は範囲が空なので、確かめない。
-func scalarSpan(fm []byte, indent int, v *yaml.Node) (span, bool) {
-	sp := valueSpan(fm, indent, v)
-	if v.Kind == yaml.AliasNode || sp.from == sp.to {
-		return sp, true
-	}
-
-	col := at(fm, v.Line, v.Column).col
-
-	return sp, readsAs(fm, sp.from, sp.to, indent, col, v, len(sp.head)+len(sp.tail) > 0)
-}
-
 // parseDocument は text を 1 つの YAML の文書として読む。読めなければ nil。
 func parseDocument(text []byte) *yaml.Node {
 	dec := yaml.NewDecoder(bytes.NewReader(text))
