@@ -24,20 +24,62 @@ type Row struct {
 }
 
 // List は q で絞り込んだ概念を ID の昇順で返す(設計 3.5 の okf list)。
+// Current のときは、ほかのフィールドに合う概念のうち現在のものと、ほかのフィールドに合う deprecated の
+// 概念の置き換え先を行にする。置き換え先はほかのフィールドに合わなくてよい。
 func (b *Bundle) List(q Query) []Row {
-	if q.Current {
-		panic("not implemented") // 現在の知識への絞り込みはステップ 3(設計 5.3)。
+	kept := map[*Concept]bool{}
+	replaces := map[*Concept][]string{} // 置き換え先から、それを置き換え先とした deprecated の概念の ID
+
+	for _, c := range b.Concepts {
+		switch {
+		case !q.matches(c):
+		case !q.Current || c.Status.Current():
+			kept[c] = true
+		case c.Status == StatusDeprecated:
+			if to := b.replacement(c); to != nil {
+				kept[to] = true
+				// Concepts は ID の昇順なので、Replaces も昇順になる。
+				replaces[to] = append(replaces[to], c.ID)
+			}
+		}
 	}
 
 	var rows []Row
 
 	for _, c := range b.Concepts {
-		if q.matches(c) {
-			rows = append(rows, Row{Concept: c})
+		if kept[c] {
+			rows = append(rows, Row{Concept: c, Replaces: replaces[c]})
 		}
 	}
 
 	return rows
+}
+
+// replacement は deprecated の c から superseded_by を順にたどり、最初に現れた現在の概念を返す(D45)。
+// 循環、概念を指さない superseded_by(存在しない先、概念でない先、superseded_by がない)、語彙外の
+// status の先では nil。たどる途中の概念には Query をかけない。
+func (b *Bundle) replacement(c *Concept) *Concept {
+	seen := map[*Concept]bool{}
+	for c != nil && c.Status == StatusDeprecated && !seen[c] {
+		seen[c] = true
+		c = b.Concept(supersededBy(c))
+	}
+
+	if c == nil || !c.Status.Current() {
+		return nil
+	}
+
+	return c
+}
+
+// supersededBy は c の superseded_by が指す概念の ID を返す。概念を指さなければ ""。
+func supersededBy(c *Concept) string {
+	i := slices.IndexFunc(c.Refs, func(r Ref) bool { return r.Via == ViaSupersededBy })
+	if i < 0 {
+		return ""
+	}
+
+	return c.Refs[i].Concept
 }
 
 // matches は c が q のすべてのフィールドに合うかを返す。同じフィールドの中は OR、空のフィールドは絞り込まない。

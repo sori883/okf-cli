@@ -1,6 +1,7 @@
 package okf
 
 import (
+	"fmt"
 	"strconv"
 	"strings"
 
@@ -8,7 +9,209 @@ import (
 )
 
 // このファイルは、frontmatter の値の形(設計 1.3、§11.2)を読む関数を置く。家族の読み手(concept_read.go)は
-// YAML のノードをここを通してだけ見る。どれも alias を 1 回だけ解き、参照先の中へは再帰しない。
+// YAML のノードをここを通してだけ見る。値を決める関数が、その値についての警告(設計 2.3)も出す。
+// どれも alias を 1 回だけ解き、参照先の中へは再帰しない。
+
+// reader は 1 つのファイルの frontmatter の値を読み、読みながら警告を diags に足す。
+type reader struct {
+	path  string  // バンドル相対パス
+	lines lineMap // frontmatter の YAML の行からファイルの行へ
+	diags *[]Diagnostic
+}
+
+// value は frontmatter の値のノードと、警告の文に書くその場所(stale_after、sources[0].usage_count など)。
+// node は書かれたままのノード(alias なら alias のまま)で、警告の行はその行。nil ならキーがない。
+type value struct {
+	node *yaml.Node
+	loc  string
+}
+
+// key はマッピングの値 v のキー k の値を返す。
+func (v value) key(k string) value {
+	loc := k
+	if v.loc != "" {
+		loc = v.loc + "." + k
+	}
+
+	return value{lookup(unalias(v.node), k), loc}
+}
+
+// warn は v の行に警告を 1 つ足す。
+func (r *reader) warn(v value, code Code, msg string) {
+	*r.diags = append(*r.diags, Diagnostic{Path: r.path, Line: r.lines.fileLine(v.node.Line), Code: code, Message: msg})
+}
+
+// malformed は v の値が want でないことを警告する(malformed-value)。
+func (r *reader) malformed(v value, want string) {
+	r.warn(v, CodeMalformedValue, fmt.Sprintf("%s %q is not %s", v.loc, rawValue(unalias(v.node)), want))
+}
+
+// required はエントリ e の REQUIRED のキー key の値 s があれば true。なければエントリを捨てることを
+// 警告する(§11.2 規則 3)。
+func (r *reader) required(e value, key, s string) bool {
+	if s == "" {
+		r.warn(e, CodeMissingRequiredKey, fmt.Sprintf("%s has no %s; ignored", e.loc, key))
+	}
+
+	return s != ""
+}
+
+// str は仕様が文字列と定めるフィールドの値を読む。文字列でないスカラーは値の文字を値とし(D13)、
+// 空でないリストやマッピングは欠落と同じにする(設計 1.3)。どちらも警告する。
+func (r *reader) str(v value) string {
+	n := present(v.node)
+	if n != nil && !isString(n) {
+		r.malformed(v, "a string")
+	}
+
+	return stringValue(n)
+}
+
+// texts は文字列のリスト(tags、executor.receipt)を読む。1 つのスカラーは 1 要素(§11.2 規則 2、D19)。
+// 欠落の形の要素は捨てる。リストやマッピングの要素は捨てて警告する(D20)。
+func (r *reader) texts(v value) []string {
+	var out []string
+
+	for _, it := range items(v) {
+		// 欠落の形でないスカラーの文字は空にならないので、"" は捨てた要素。
+		if s := r.str(it); s != "" {
+			out = append(out, s)
+		}
+	}
+
+	return out
+}
+
+// mapping は値 v がマッピングなら true を返す。欠落の形でないほかの値は欠落と同じにして警告する(D21)。
+func (r *reader) mapping(v value) bool {
+	switch n := present(v.node); {
+	case n == nil:
+		return false
+	case n.Kind != yaml.MappingNode:
+		r.malformed(v, "a mapping")
+
+		return false
+	default:
+		return true
+	}
+}
+
+// entries はリストの家族の要素のうち、マッピングのものを返す。マッピングでない要素は欠落と同じ(D21)。
+func (r *reader) entries(v value) []value {
+	var out []value
+
+	for _, it := range items(v) {
+		if r.mapping(it) {
+			out = append(out, it)
+		}
+	}
+
+	return out
+}
+
+// items はリストの家族(§11.2 規則 2)の要素を、場所 loc[i] と対で返す。リストでない値は 1 要素のリスト。
+func items(v value) []value {
+	n := present(v.node)
+	switch {
+	case n == nil:
+		return nil
+	case n.Kind != yaml.SequenceNode:
+		return []value{{v.node, v.loc + "[0]"}}
+	}
+
+	out := make([]value, len(n.Content))
+	for i, c := range n.Content {
+		out[i] = value{c, fmt.Sprintf("%s[%d]", v.loc, i)}
+	}
+
+	return out
+}
+
+// timestamp は §5 のタイムスタンプの値を読む。文字列でない値(数、真偽値、独自のタグ、空でないリストや
+// マッピング)は、解釈できない値として 1 行のフロー形式の YAML で持つ(D59)。解釈できない値は警告する。
+func (r *reader) timestamp(v value) Timestamp {
+	n := present(v.node)
+	if n == nil {
+		return Timestamp{}
+	}
+
+	ts := Timestamp{Raw: rawValue(n)}
+	if isString(n) {
+		ts.Time, ts.Valid = parseTimestamp(n.Value)
+	}
+
+	if !ts.Valid {
+		r.malformed(v, "an RFC 3339 date or date-time")
+	}
+
+	return ts
+}
+
+// status は実効的な status を読む(§5.4)。欠落は stable。語彙外の値は生の値のまま持ち、警告する(D15、D16)。
+func (r *reader) status(v value) Status {
+	n := present(v.node)
+	if n == nil {
+		return StatusStable
+	}
+
+	s := Status(rawValue(n))
+	if !s.Known() {
+		r.warn(v, CodeUnknownValue, fmt.Sprintf("status %q is not draft, stable, or deprecated", s))
+	}
+
+	return s
+}
+
+// count は負でない core schema の整数を読む。ほかの値は nil で、警告する(D17)。
+func (r *reader) count(v value) *int64 {
+	n := present(v.node)
+	if n == nil {
+		return nil
+	}
+
+	if i, ok := nonNegativeInt(n); ok {
+		return &i
+	}
+
+	r.malformed(v, "a non-negative integer")
+
+	return nil
+}
+
+// nonNegativeInt は n が int64 に収まる負でない core schema の整数なら、その値を返す。
+func nonNegativeInt(n *yaml.Node) (int64, bool) {
+	if n.Kind != yaml.ScalarNode {
+		return 0, false
+	}
+
+	s := scalarOf(n)
+	if s.kind != scalarInt {
+		return 0, false
+	}
+
+	// s.text は 10 進数。
+	i, err := strconv.ParseInt(s.text, 10, 64)
+
+	return i, err == nil && i >= 0
+}
+
+// boolean は core schema の真偽値を読む。欠落は偽。ほかの値も偽で、警告する(D18)。
+func (r *reader) boolean(v value) bool {
+	n := present(v.node)
+	if n == nil {
+		return false
+	}
+
+	if n.Kind == yaml.ScalarNode {
+		if s := scalarOf(n); s.kind == scalarBool {
+			return s.text == "true"
+		}
+	}
+
+	r.malformed(v, "a boolean")
+
+	return false
+}
 
 // field はマッピング m のキー key の値を、欠落の正規化(present)をかけて返す。
 func field(m *yaml.Node, key string) *yaml.Node {
@@ -38,118 +241,18 @@ func present(n *yaml.Node) *yaml.Node {
 	return n
 }
 
-// mapping は n が(alias を解いて)マッピングならそれを、ほかは nil を返す。
-func mapping(n *yaml.Node) *yaml.Node {
-	if n = present(n); n != nil && n.Kind == yaml.MappingNode {
-		return n
-	}
-
-	return nil
-}
-
 // isString は n が core schema で文字列になるスカラーなら true。
 func isString(n *yaml.Node) bool {
 	return n != nil && n.Kind == yaml.ScalarNode && scalarOf(n).kind == scalarStr
 }
 
-// items はリストの家族(§11.2 規則 2)の要素を返す。リストでない値は 1 要素のリスト。
-func items(n *yaml.Node) []*yaml.Node {
-	n = present(n)
-	switch {
-	case n == nil:
-		return nil
-	case n.Kind != yaml.SequenceNode:
-		return []*yaml.Node{n}
+// rawValue は値の生の表し方。文字列は値そのもの、ほかは 1 行のフロー形式の YAML(D15、D59)。
+func rawValue(n *yaml.Node) string {
+	if isString(n) {
+		return n.Value
 	}
 
-	out := make([]*yaml.Node, len(n.Content))
-	for i, c := range n.Content {
-		out[i] = unalias(c)
-	}
-
-	return out
-}
-
-// entries はリストの家族の要素のうち、マッピングのものを返す。マッピングでない要素は欠落と同じ(D21)。
-func entries(n *yaml.Node) []*yaml.Node {
-	var out []*yaml.Node
-
-	for _, it := range items(n) {
-		if m := mapping(it); m != nil {
-			out = append(out, m)
-		}
-	}
-
-	return out
-}
-
-// texts は文字列のリスト(tags、executor.receipt)を読む。1 つのスカラーは 1 要素(§11.2 規則 2、D19)。
-// 欠落の形の要素と、リストやマッピングの要素は捨てる(D20)。
-func texts(n *yaml.Node) []string {
-	var out []string
-
-	for _, it := range items(n) {
-		if it = present(it); it != nil && it.Kind == yaml.ScalarNode {
-			out = append(out, stringValue(it))
-		}
-	}
-
-	return out
-}
-
-// readTimestamp は §5 のタイムスタンプの値を読む。文字列でない値(数、真偽値、独自のタグ、空でないリストや
-// マッピング)は、解釈できない値として 1 行のフロー形式の YAML で持つ(D59)。
-func readTimestamp(n *yaml.Node) Timestamp {
-	switch n = present(n); {
-	case n == nil:
-		return Timestamp{}
-	case isString(n):
-		t, ok := parseTimestamp(n.Value)
-
-		return Timestamp{Raw: n.Value, Time: t, Valid: ok}
-	default:
-		return Timestamp{Raw: flowYAML(n)}
-	}
-}
-
-// readStatus は実効的な status を読む(§5.4)。欠落は stable。文字列でない値は 1 行のフロー形式の YAML(D15)。
-func readStatus(n *yaml.Node) Status {
-	switch n = present(n); {
-	case n == nil:
-		return StatusStable
-	case isString(n):
-		return Status(n.Value)
-	default:
-		return Status(flowYAML(n))
-	}
-}
-
-// readCount は負でない core schema の整数を読む。ほかの値は nil(D17)。
-func readCount(n *yaml.Node) *int64 {
-	n = present(n)
-	if n == nil || n.Kind != yaml.ScalarNode {
-		return nil
-	}
-
-	s := scalarOf(n)
-	if s.kind != scalarInt {
-		return nil
-	}
-
-	// s.text は 10 進数。int64 に収まらない値も読まない。
-	i, err := strconv.ParseInt(s.text, 10, 64)
-	if err != nil || i < 0 {
-		return nil
-	}
-
-	return &i
-}
-
-// isTrue は n が core schema の真偽値の真なら true。ほかの値は偽(D18)。
-func isTrue(n *yaml.Node) bool {
-	n = present(n)
-
-	return n != nil && n.Kind == yaml.ScalarNode && scalarOf(n) == scalar{kind: scalarBool, text: "true"}
+	return flowYAML(n)
 }
 
 // flowYAML は n を 1 行のフロー形式の YAML で書く(D15、D59)。alias は参照先をたどらず *名前 のまま書く。

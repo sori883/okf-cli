@@ -1,0 +1,12 @@
+AGENTS.md: warning: not-a-concept: no frontmatter
+metrics/revenue.md:3: warning: unknown-value: status "experimental" is not draft, stable, or deprecated
+metrics/revenue.md:4: warning: missing-required-key: generated has no by
+metrics/revenue.md:5: warning: malformed-value: stale_after "soon" is not an RFC 3339 date or date-time
+metrics/revenue.md:7: warning: malformed-value: sources[0].usage_count "5k" is not a non-negative integer
+metrics/revenue.md:8: warning: missing-required-key: sources[1] has no resource; ignored
+notes/bom.md: warning: not-a-concept: file starts with a byte order mark
+notes/draft.md: warning: not-a-concept: frontmatter has no type
+notes/latin1.md: warning: not-a-concept: file is not valid UTF-8
+notes/typed.md: warning: not-a-concept: type is not a string
+notes/unclosed.md: warning: not-a-concept: frontmatter has no closing --- line
+conformant: 0 violations, 11 warnings (failing: --strict)

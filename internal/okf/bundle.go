@@ -1,6 +1,7 @@
 package okf
 
 import (
+	"bytes"
 	"cmp"
 	"errors"
 	"io/fs"
@@ -171,7 +172,8 @@ func fileError(p string, err error) FileError {
 	return FileError{Path: p, Err: err}
 }
 
-// addMarkdown は .md のファイル 1 つを調べ、概念(§3.2 規則 1)ならそれを返す。
+// addMarkdown は .md のファイル 1 つを調べ、概念(§3.2 規則 1)ならそれを返す。概念でなければ、その理由を
+// not-a-concept の警告にする。予約ファイル(§3.1)と、frontmatter に違反のあるファイルには出さない(設計 2.3)。
 func (b *Bundle) addMarkdown(p string, src []byte) *Concept {
 	var m *yaml.Node
 
@@ -188,12 +190,46 @@ func (b *Bundle) addMarkdown(p string, src []byte) *Concept {
 		b.Diagnostics = append(b.Diagnostics, logViolations(p, body, first)...)
 	}
 
-	// 予約ファイル(§3.1)、frontmatter のないファイルと違反のあるファイル、UTF-8 でないファイル(D07)は概念ではない。
-	if m == nil || name == "index.md" || name == "log.md" || !utf8.Valid(src) {
+	if name == "index.md" || name == "log.md" || ok && m == nil {
 		return nil
 	}
 
-	return readConcept(p, m, fm, body)
+	if why := whyNotConcept(src, m); why != "" {
+		b.Diagnostics = append(b.Diagnostics, Diagnostic{Path: p, Code: CodeNotAConcept, Message: why})
+
+		return nil
+	}
+
+	return b.reader(p, fm).concept(m, fm, body)
+}
+
+// reader は p の frontmatter fm の値を読み、警告を b.Diagnostics に足す reader を返す。
+func (b *Bundle) reader(p string, fm []byte) *reader {
+	return &reader{path: p, lines: newLineMap(fm), diags: &b.Diagnostics}
+}
+
+// whyNotConcept は、予約ファイルでなく frontmatter に違反のない .md が概念でない理由(設計 2.3 の
+// not-a-concept の文)を返す。m は frontmatter のマッピングで、frontmatter のブロックがなければ nil。概念なら ""。
+func whyNotConcept(src []byte, m *yaml.Node) string {
+	switch {
+	case bytes.HasPrefix(src, []byte("\uFEFF")):
+		return "file starts with a byte order mark" // D06
+	case !utf8.Valid(src):
+		return "file is not valid UTF-8" // D07。frontmatter の不正なバイトは違反なので、ここに来るのは本文だけ
+	case m == nil && opensFrontmatter(src):
+		return "frontmatter has no closing --- line" // D08
+	case m == nil:
+		return "no frontmatter"
+	}
+
+	switch typ := field(m, "type"); {
+	case typ == nil:
+		return "frontmatter has no type"
+	case typ.Kind != yaml.ScalarNode:
+		return "type is not a string" // D14
+	}
+
+	return ""
 }
 
 // addFrontmatter は frontmatter が YAML のマッピングか(§11.1 規則 1)と、予約ファイルが
@@ -206,7 +242,7 @@ func (b *Bundle) addFrontmatter(p string, fm []byte) *yaml.Node {
 	switch name := path.Base(p); {
 	case p == "index.md":
 		if m != nil {
-			b.Meta = readMeta(m)
+			b.Meta = b.reader(p, fm).meta(m)
 		}
 	case name == "index.md":
 		b.Diagnostics = append(b.Diagnostics, Diagnostic{Path: p, Line: 1, Code: CodeReservedFrontmatter, Message: "index.md in a subdirectory has frontmatter"})
@@ -273,12 +309,15 @@ type Meta struct {
 	License     string
 }
 
-// readMeta はバンドルルートの index.md の frontmatter のマッピングから Meta を作る。
-func readMeta(m *yaml.Node) Meta {
+// meta はバンドルルートの index.md の frontmatter のマッピング m から Meta を作る。どのキーも文字列なので、
+// 概念の文字列のフィールドと同じに読んで警告する(D13)。
+func (r *reader) meta(m *yaml.Node) Meta {
+	top := value{node: m}
+
 	return Meta{
-		Version:     stringValue(lookup(m, "okf_version")),
-		Title:       stringValue(lookup(m, "title")),
-		Description: stringValue(lookup(m, "description")),
-		License:     stringValue(lookup(m, "license")),
+		Version:     r.str(top.key("okf_version")),
+		Title:       r.str(top.key("title")),
+		Description: r.str(top.key("description")),
+		License:     r.str(top.key("license")),
 	}
 }

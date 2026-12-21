@@ -133,6 +133,16 @@ func splitFrontmatter(src []byte) (yaml, body []byte, ok bool) {
 	return nil, nil, false
 }
 
+// opensFrontmatter は src の最初の行がちょうど "---" なら true。閉じの行があるかは問わない。
+func opensFrontmatter(src []byte) bool {
+	line := src
+	if i := bytes.IndexByte(src, '\n'); i >= 0 {
+		line = src[:i+1]
+	}
+
+	return string(lineContent(line)) == "---"
+}
+
 // lineContent は行末(LF か CRLF。D05)を除いた行を返す。CR だけは行末ではない。
 func lineContent(line []byte) []byte {
 	if l, ok := bytes.CutSuffix(line, []byte("\n")); ok {

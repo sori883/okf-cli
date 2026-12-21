@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -31,13 +32,16 @@ func newCheckCmd(dir string, g *globals) *cobra.Command {
 				return err
 			}
 
+			// --strict では警告も結果を悪くする(設計 3.4)。
+			failStrict := strict && slices.ContainsFunc(b.Diagnostics, func(d okf.Diagnostic) bool { return d.Code.Severity() == okf.Warning })
+
 			if g.format == formatJSON {
 				err = writeJSON(cmd.OutOrStdout(), checkJSON(b))
 			} else {
-				err = writeCheckText(cmd.OutOrStdout(), b)
+				err = writeCheckText(cmd.OutOrStdout(), b, failStrict)
 			}
 
-			if err == nil && !b.Conformant() {
+			if err == nil && (!b.Conformant() || failStrict) {
 				err = errResultBad
 			}
 
@@ -74,8 +78,9 @@ func inDir(dir, p string) string {
 	return dir + string(filepath.Separator) + p
 }
 
-// writeCheckText は診断を 1 行に 1 つ、最後に要約を 1 行書く(設計 3.4)。
-func writeCheckText(w io.Writer, b *okf.Bundle) error {
+// writeCheckText は診断を 1 行に 1 つ、最後に要約を 1 行書く(設計 3.4)。failStrict なら、警告で
+// 失敗したことを要約に付ける。
+func writeCheckText(w io.Writer, b *okf.Bundle, failStrict bool) error {
 	var (
 		sb     strings.Builder
 		counts = map[okf.Severity]int{}
@@ -98,7 +103,13 @@ func writeCheckText(w io.Writer, b *okf.Bundle) error {
 		verdict = "not conformant"
 	}
 
-	fmt.Fprintf(&sb, "%s: %s, %s\n", verdict, count(counts[okf.Violation], "violation"), count(counts[okf.Warning], "warning"))
+	fmt.Fprintf(&sb, "%s: %s, %s", verdict, count(counts[okf.Violation], "violation"), count(counts[okf.Warning], "warning"))
+
+	if failStrict {
+		sb.WriteString(" (failing: --strict)")
+	}
+
+	sb.WriteString("\n")
 
 	_, err := io.WriteString(w, sb.String())
 
