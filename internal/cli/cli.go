@@ -114,6 +114,8 @@ func newRootCmd(env Env) *cobra.Command {
 	root.AddCommand(newNewCmd(env.Dir, &g))
 	root.AddCommand(newSetCmd(env.Dir, &g))
 	root.AddCommand(newIndexCmd(env.Dir, &g))
+	root.AddCommand(newVerifyCmd(env.Dir, &g))
+	root.AddCommand(newReviseCmd(env.Dir, &g))
 	root.AddCommand(newCompletionCmd())
 
 	// --format の値は、コマンドがその値を使うかに関係なく、流す前に検査する(設計 3.1)。

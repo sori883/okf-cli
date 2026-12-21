@@ -1,0 +1,14 @@
+---
+type: Metric
+title: Revenue
+description: Recognized revenue for a fiscal year.
+tags: [finance, revenue]
+generated: { by: "human:alice", at: "2026-09-10T00:00:00Z" }
+verified: { by: "human:ahormati", at: "2026-06-25T09:00:00Z" }
+stale_after: "2026-12-31T00:00:00Z"
+---
+
+# Definition
+
+Computed by [the revenue computation](../computations/revenue.md).
+Joined with [orders](../tables/orders.md).

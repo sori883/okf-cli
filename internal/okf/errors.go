@@ -55,4 +55,6 @@ var (
 	ErrNotEditable = errors.New("frontmatter cannot be edited in place")
 	// ErrInvalidValue は、値が規則に合わないことを表す。
 	ErrInvalidValue = errors.New("invalid value")
+	// ErrBeforeGenerated は、書く時刻が今の generated.at より前であることを表す(決定 D65、D66)。
+	ErrBeforeGenerated = errors.New("time is before generated.at")
 )
