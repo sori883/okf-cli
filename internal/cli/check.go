@@ -21,7 +21,7 @@ func newCheckCmd(dir string, g *globals) *cobra.Command {
 		Short: "Check that a bundle conforms to OKF v0.3",
 		Args:  cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			root, err := checkRoot(dir, g, args)
+			root, err := bundleRoot(dir, g, args)
 			if err != nil {
 				return err
 			}
@@ -49,9 +49,9 @@ func newCheckCmd(dir string, g *globals) *cobra.Command {
 	return cmd
 }
 
-// checkRoot は check のバンドルルート(設計 3.1)。位置引数と --root はルートそのもので、
+// bundleRoot はバンドルルート(設計 3.1)。位置引数(check だけ)と --root はルートそのもので、
 // どちらもなければ dir から上へたどって探す(D56)。
-func checkRoot(dir string, g *globals, args []string) (string, error) {
+func bundleRoot(dir string, g *globals, args []string) (string, error) {
 	switch {
 	case len(args) == 1 && g.root.set:
 		return "", errors.New("both a dir argument and --root were given")

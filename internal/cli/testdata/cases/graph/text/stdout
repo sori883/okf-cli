@@ -1,0 +1,3 @@
+FROM                 TO                    VIA
+metrics/old-revenue  metrics/revenue       superseded_by
+metrics/revenue      computations/revenue  link

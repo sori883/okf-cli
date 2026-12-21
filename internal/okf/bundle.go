@@ -7,6 +7,7 @@ import (
 	"path"
 	"slices"
 	"strings"
+	"unicode/utf8"
 
 	"go.yaml.in/yaml/v3"
 )
@@ -32,10 +33,10 @@ func Read(root string) (*Bundle, error) {
 	defer r.Close()
 
 	fsys := r.FS()
-	files, failed := scan(fsys)
+	t, failed := scan(fsys)
 	b := &Bundle{Root: dir}
 
-	for _, p := range files {
+	for _, p := range t.files {
 		// 資産は読まない(§3.2 規則 3)。
 		if !strings.HasSuffix(p, ".md") {
 			continue
@@ -48,7 +49,15 @@ func Read(root string) (*Bundle, error) {
 			continue
 		}
 
-		b.addMarkdown(p, src)
+		if c := b.addMarkdown(p, src); c != nil {
+			b.Concepts = append(b.Concepts, c)
+		}
+	}
+
+	for _, c := range b.Concepts {
+		if err := readComputationFile(fsys, t, c); err != nil {
+			failed = append(failed, *err)
+		}
 	}
 
 	if len(failed) > 0 {
@@ -57,15 +66,30 @@ func Read(root string) (*Bundle, error) {
 		return nil, &ReadError{Files: failed}
 	}
 
+	b.link(t)
 	slices.SortFunc(b.Diagnostics, compareDiagnostics)
 
 	return b, nil
 }
 
-// scan はバンドルのファイル(§3.2)のバンドル相対パスを集める。名前が . で始まるもの(規則 4)、
-// シンボリックリンク(D01)、通常ファイルでないもの(D02)は開かずに飛ばす。
+// tree はバンドルの中身(§3.2)。パスはバンドル相対で、バンドルルートは ""。
+type tree struct {
+	files []string        // 通常ファイル。走査の順
+	paths map[string]bool // ファイルとディレクトリのパス。値はディレクトリなら true
+}
+
+// isFile は p がバンドルの通常ファイルなら true。
+func (t tree) isFile(p string) bool {
+	dir, ok := t.paths[p]
+
+	return ok && !dir
+}
+
+// scan はバンドルのファイルとディレクトリ(§3.2)を集める。名前が . で始まるもの(規則 4)、
+// シンボリックリンク(D01)、通常ファイルでもディレクトリでもないもの(D02)は開かずに飛ばす。
 // 読めないディレクトリは failed に入れる(D03)。
-func scan(fsys fs.FS) (files []string, failed []FileError) {
+func scan(fsys fs.FS) (t tree, failed []FileError) {
+	t.paths = map[string]bool{}
 	// 関数が返すのは nil と fs.SkipDir だけなので、WalkDir は nil を返す。
 	_ = fs.WalkDir(fsys, ".", func(p string, d fs.DirEntry, err error) error {
 		switch {
@@ -75,14 +99,66 @@ func scan(fsys fs.FS) (files []string, failed []FileError) {
 			if d.IsDir() {
 				return fs.SkipDir
 			}
+		case d.IsDir():
+			t.paths[strings.TrimPrefix(p, ".")] = true
 		case d.Type().IsRegular():
-			files = append(files, p)
+			t.files = append(t.files, p)
+			t.paths[p] = false
 		}
 
 		return nil
 	})
 
-	return files, failed
+	return t, failed
+}
+
+// readComputationFile は Attested Computation の computation フィールドが指すファイルを読む
+// (§10.3 規則 1)。バンドルの通常ファイルでなければ読まず、見つからないままにする(D42)。
+func readComputationFile(fsys fs.FS, t tree, c *Concept) *FileError {
+	i := slices.IndexFunc(c.Refs, func(r Ref) bool { return r.Via == ViaComputation })
+	if c.Type != attestedComputation || i < 0 {
+		return nil
+	}
+
+	target := c.Refs[i].Target
+	if target.Kind != ResolvedInBundle || !t.isFile(target.Path) {
+		return nil
+	}
+
+	code, err := fs.ReadFile(fsys, target.Path)
+	if err != nil {
+		fe := fileError(target.Path, err)
+
+		return &fe
+	}
+
+	c.Computation = &Computation{Path: target.Path, Code: string(code)}
+
+	return nil
+}
+
+// link は概念を ID の順に並べ、参照の先(Exists、Concept)と Attestation を埋め、辺を作る。
+func (b *Bundle) link(t tree) {
+	slices.SortFunc(b.Concepts, func(x, y *Concept) int { return strings.Compare(x.ID, y.ID) })
+
+	ids := make(map[string]string, len(b.Concepts)) // 概念のファイルのパスから ID
+	for _, c := range b.Concepts {
+		ids[c.Path] = c.ID
+	}
+
+	for _, c := range b.Concepts {
+		c.Attestation = attestation(c)
+
+		for i := range c.Refs {
+			r := &c.Refs[i]
+			if r.Target.Kind == ResolvedInBundle {
+				_, r.Exists = t.paths[r.Target.Path]
+				r.Concept = ids[r.Target.Path]
+			}
+		}
+	}
+
+	b.Edges = edges(b.Concepts)
 }
 
 // fileError は読めなかったパスの error を FileError にする。パスは FileError が持つので、
@@ -95,24 +171,35 @@ func fileError(p string, err error) FileError {
 	return FileError{Path: p, Err: err}
 }
 
-// addMarkdown は .md のファイル 1 つを調べる。
-func (b *Bundle) addMarkdown(p string, src []byte) {
+// addMarkdown は .md のファイル 1 つを調べ、概念(§3.2 規則 1)ならそれを返す。
+func (b *Bundle) addMarkdown(p string, src []byte) *Concept {
+	var m *yaml.Node
+
 	fm, body, ok := splitFrontmatter(src)
 	if ok {
-		b.addFrontmatter(p, fm)
+		m = b.addFrontmatter(p, fm)
 	} else {
 		body = src
 	}
 
-	if path.Base(p) == "log.md" {
+	name := path.Base(p)
+	if name == "log.md" {
 		first := 1 + countLines(src[:len(src)-len(body)])
 		b.Diagnostics = append(b.Diagnostics, logViolations(p, body, first)...)
 	}
+
+	// 予約ファイル(§3.1)、frontmatter のないファイルと違反のあるファイル、UTF-8 でないファイル(D07)は概念ではない。
+	if m == nil || name == "index.md" || name == "log.md" || !utf8.Valid(src) {
+		return nil
+	}
+
+	return readConcept(p, m, fm, body)
 }
 
 // addFrontmatter は frontmatter が YAML のマッピングか(§11.1 規則 1)と、予約ファイルが
-// frontmatter を持たないか(§8、§9)を調べる。バンドルルートの index.md はバンドルのメタデータ(§8.1)。
-func (b *Bundle) addFrontmatter(p string, fm []byte) {
+// frontmatter を持たないか(§8、§9)を調べ、読めたマッピングを返す。バンドルルートの index.md は
+// バンドルのメタデータ(§8.1)。
+func (b *Bundle) addFrontmatter(p string, fm []byte) *yaml.Node {
 	m, diags := parseFrontmatter(p, fm)
 	b.Diagnostics = append(b.Diagnostics, diags...)
 
@@ -126,6 +213,8 @@ func (b *Bundle) addFrontmatter(p string, fm []byte) {
 	case name == "log.md":
 		b.Diagnostics = append(b.Diagnostics, Diagnostic{Path: p, Line: 1, Code: CodeReservedFrontmatter, Message: "log.md has frontmatter"})
 	}
+
+	return m
 }
 
 // compareDiagnostics は Diagnostics の並び(Path、Line、Code、Message の昇順)。
@@ -148,7 +237,14 @@ type Bundle struct {
 }
 
 // Concept は ID が id の概念を返す。なければ nil。
-func (b *Bundle) Concept(id string) *Concept { panic("not implemented") } //nolint:revive // スタブ。引数は実装で使う(設計 5.3)。
+func (b *Bundle) Concept(id string) *Concept {
+	i, ok := slices.BinarySearchFunc(b.Concepts, id, func(c *Concept, id string) int { return strings.Compare(c.ID, id) })
+	if !ok {
+		return nil
+	}
+
+	return b.Concepts[i]
+}
 
 // Conformant は §11.1 の意味で適合なら true(重さが Violation の診断がない)。
 func (b *Bundle) Conformant() bool {
@@ -156,10 +252,18 @@ func (b *Bundle) Conformant() bool {
 }
 
 // Incoming は To が id の辺を、From、Via の昇順で返す。
-func (b *Bundle) Incoming(id string) []Edge { panic("not implemented") } //nolint:revive // スタブ。引数は実装で使う(設計 5.3)。
+// Edges は From、To、Via の順なので、To で絞れば From、Via の順に並ぶ。
+func (b *Bundle) Incoming(id string) []Edge {
+	var in []Edge
 
-// List は q で絞り込んだ概念を ID の昇順で返す(設計 3.3 の okf list)。
-func (b *Bundle) List(q Query) []Row { panic("not implemented") } //nolint:revive // スタブ。引数は実装で使う(設計 5.3)。
+	for _, e := range b.Edges {
+		if e.To == id {
+			in = append(in, e)
+		}
+	}
+
+	return in
+}
 
 // Meta はバンドルルートの index.md の frontmatter(§8.1)。欠落は ""。
 type Meta struct {

@@ -81,9 +81,13 @@ func parseTimestamp(s string) (time.Time, bool) {
 		return time.Time{}, false
 	}
 
-	t := time.Date(year, time.Month(month), day, hour, minute, sec, nsec, time.UTC)
+	t := time.Date(year, time.Month(month), day, hour, minute, sec, nsec, time.UTC).Add(-offset)
+	// オフセットを引いて UTC の 0000〜9999 年を出た瞬間は、RFC 3339 の UTC の形で書き直せない。
+	if y := t.Year(); y < 0 || y > 9999 {
+		return time.Time{}, false
+	}
 
-	return t.Add(-offset), true
+	return t, true
 }
 
 // parseOffset は time-offset("Z" か ±HH:MM)を読む。D22: 小文字の z は断る。

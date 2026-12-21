@@ -1,0 +1,6 @@
+show
+computations/revenue
+--format
+json
+--now
+2026-09-01T00:00:00Z

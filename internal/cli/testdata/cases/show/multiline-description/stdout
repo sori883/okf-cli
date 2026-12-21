@@ -1,0 +1,30 @@
+id             docs/guide
+path           docs/guide.md
+type           Attested Computation
+title          "Guide\tv2"
+description    "First line.\nSecond line."
+resource       -
+tags           -
+status         stable
+superseded_by  -
+tier           unverified
+freshness      fresh
+stale_after    -
+generated      human:bob at 2026-08-01T00:00:00Z
+attestable     yes
+
+verified (current)
+  (none)
+
+verified (not current)
+  (none)
+
+sources
+  (none)
+
+outgoing
+  VIA                VALUE     TARGET
+  attester.resource  check.sh  file docs/check.sh
+
+incoming
+  (none)

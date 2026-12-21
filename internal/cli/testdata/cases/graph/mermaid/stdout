@@ -1,0 +1,6 @@
+flowchart LR
+  n0["computations/revenue"]
+  n1["metrics/old-revenue"]
+  n2["metrics/revenue"]
+  n1 -->|"superseded_by"| n2
+  n2 -->|"link"| n0

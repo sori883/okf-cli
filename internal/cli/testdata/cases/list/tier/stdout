@@ -1,0 +1,6 @@
+ID                    TYPE                  STATUS        TIER            FRESHNESS  ATTESTABLE
+computations/revenue  Attested Computation  stable        unverified      malformed  yes
+guides/onboarding     Playbook              draft         unverified      fresh      no
+metrics/margin        Metric                experimental  human-reviewed  fresh      no
+metrics/old-margin    Metric                deprecated    unverified      fresh      no
+tables/orders         BigQuery Table        stable        human-reviewed  fresh      no

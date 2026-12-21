@@ -1,0 +1,28 @@
+{
+  "id": "computations/revenue",
+  "runtime": "bigquery",
+  "parameters": [
+    {
+      "name": "year",
+      "type": "integer",
+      "required": true
+    }
+  ],
+  "executor": {
+    "resource": "/references/run-on-bq.md",
+    "receipt": [
+      "job_id",
+      "executed_sql",
+      "result"
+    ]
+  },
+  "attester": {
+    "resource": "/references/sql-equality.py"
+  },
+  "computation": {
+    "path": "",
+    "code": "SELECT SUM(amount) AS revenue\nFROM finance.recognized_revenue\nWHERE fiscal_year = @year\n"
+  },
+  "attestable": true,
+  "attestable_missing": []
+}

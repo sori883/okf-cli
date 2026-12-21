@@ -1,0 +1,4 @@
+ID                    TYPE                  STATUS  TIER               FRESHNESS  ATTESTABLE
+computations/revenue  Attested Computation  stable  unverified         malformed  yes
+metrics/revenue       Metric                stable  machine-confirmed  stale      no
+tables/orders         BigQuery Table        stable  human-reviewed     fresh      no

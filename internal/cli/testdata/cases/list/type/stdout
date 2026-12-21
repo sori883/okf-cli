@@ -1,0 +1,5 @@
+ID                  TYPE      STATUS        TIER               FRESHNESS  ATTESTABLE
+guides/onboarding   Playbook  draft         unverified         fresh      no
+metrics/margin      Metric    experimental  human-reviewed     fresh      no
+metrics/old-margin  Metric    deprecated    unverified         fresh      no
+metrics/revenue     Metric    stable        machine-confirmed  stale      no

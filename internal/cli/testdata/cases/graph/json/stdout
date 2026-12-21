@@ -1,0 +1,31 @@
+{
+  "nodes": [
+    {
+      "id": "computations/revenue",
+      "type": "Attested Computation",
+      "title": "Revenue for fiscal year"
+    },
+    {
+      "id": "metrics/old-revenue",
+      "type": "Metric",
+      "title": "Revenue (old)"
+    },
+    {
+      "id": "metrics/revenue",
+      "type": "Metric",
+      "title": "Revenue"
+    }
+  ],
+  "edges": [
+    {
+      "from": "metrics/old-revenue",
+      "to": "metrics/revenue",
+      "via": "superseded_by"
+    },
+    {
+      "from": "metrics/revenue",
+      "to": "computations/revenue",
+      "via": "link"
+    }
+  ]
+}

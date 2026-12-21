@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -87,15 +88,43 @@ func newRootCmd(env Env) *cobra.Command {
 
 	f := root.PersistentFlags()
 	f.Var(&g.root, "root", "bundle root `DIR` (default: the nearest ancestor with an index.md that has frontmatter)")
-	f.Var(&g.format, "format", "output `format`: text or json")
+	f.Var(&g.format, "format", "output `format`: text or json (graph also takes dot and mermaid)")
 	f.Var(&g.now, "now", "current `time`, an RFC 3339 date-time or date (default: the system clock)")
 	// 既定の表示を空にするため、Env.Now はフラグを登録した後に入れる。
 	g.now = timeValue(env.Now)
 
+	graph := newGraphCmd(env.Dir, &g)
 	root.AddCommand(newVersionCmd(env.Version, &g))
 	root.AddCommand(newCheckCmd(env.Dir, &g))
+	root.AddCommand(newListCmd(env.Dir, &g))
+	root.AddCommand(newShowCmd(env.Dir, &g))
+	root.AddCommand(graph)
+
+	// --format の値は、コマンドがその値を使うかに関係なく、流す前に検査する(設計 3.1)。
+	root.PersistentPreRunE = func(cmd *cobra.Command, _ []string) error {
+		formats := []formatValue{formatText, formatJSON}
+		if cmd == graph {
+			formats = append(formats, formatDot, formatMermaid)
+		}
+
+		if !slices.Contains(formats, g.format) {
+			return fmt.Errorf("%s does not support --format %s", cmd.Name(), g.format)
+		}
+
+		return nil
+	}
 
 	return root
+}
+
+// readBundle は list、show、graph のバンドルを読む。ルートは --root か、dir から上へたどって探す(設計 3.1)。
+func readBundle(dir string, g *globals) (*okf.Bundle, error) {
+	root, err := bundleRoot(dir, g, nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return okf.Read(root)
 }
 
 // exitCode は error を終了コードにする(nil は 0、errResultBad は 1、ほかは 2)。
@@ -127,24 +156,27 @@ func (v *rootValue) Set(s string) error {
 
 func (*rootValue) Type() string { return "string" }
 
-// formatValue は --format の値。コマンドが受けない値は、フラグを読むときに断る(設計 3.1)。
+// formatValue は --format の値。どのコマンドも受けない値は、フラグを読むときに断る。
+// コマンドごとに受ける値はルートのコマンドが流す前に確かめる(設計 3.1)。
 type formatValue string
 
 const (
-	formatText formatValue = "text"
-	formatJSON formatValue = "json"
+	formatText    formatValue = "text"
+	formatJSON    formatValue = "json"
+	formatDot     formatValue = "dot"
+	formatMermaid formatValue = "mermaid"
 )
 
 func (v *formatValue) String() string { return string(*v) }
 
 func (v *formatValue) Set(s string) error {
 	switch f := formatValue(s); f {
-	case formatText, formatJSON:
+	case formatText, formatJSON, formatDot, formatMermaid:
 		*v = f
 
 		return nil
 	default:
-		return errors.New("want text or json")
+		return errors.New("want text, json, dot, or mermaid")
 	}
 }
 

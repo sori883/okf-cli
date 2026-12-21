@@ -1,6 +1,11 @@
 package okf
 
-import "time"
+import (
+	"fmt"
+	"strings"
+	"time"
+	"unicode"
+)
 
 // Concept は 1 つの概念(§3.2)。仕様の家族をすべて解釈した結果を持つ。
 // 文字列のフィールドは、欠落・null・空を "" で表す(§11.2 規則 1)。
@@ -30,7 +35,18 @@ type Concept struct {
 }
 
 // Freshness は now の時点の鮮度を返す(§5.5)。stale_after だけで決める。
-func (c *Concept) Freshness(now time.Time) Freshness { panic("not implemented") } //nolint:revive // スタブ。引数は実装で使う(設計 5.3)。
+func (c *Concept) Freshness(now time.Time) Freshness {
+	switch sa := c.StaleAfter; {
+	case sa.Raw == "":
+		return Fresh
+	case !sa.Valid:
+		return MalformedStaleAfter
+	case now.Before(sa.Time):
+		return Fresh
+	default:
+		return Stale // now >= stale_after
+	}
+}
 
 // Status は実効的な status(§5.4)。欠落なら "stable"。語彙外の値は生の文字列のまま。
 // 文字列でない値は 1 行のフロー形式の YAML で表す(決定 D15)。
@@ -44,10 +60,14 @@ const (
 )
 
 // Known は値が draft、stable、deprecated のどれかなら true。
-func (s Status) Known() bool { panic("not implemented") }
+func (s Status) Known() bool {
+	return s == StatusDraft || s == StatusStable || s == StatusDeprecated
+}
 
 // Current は現在の知識に入る status なら true(Known で、deprecated でない)。
-func (s Status) Current() bool { panic("not implemented") }
+func (s Status) Current() bool {
+	return s.Known() && s != StatusDeprecated
+}
 
 // Freshness は §5.5 の鮮度。
 type Freshness string
@@ -81,10 +101,23 @@ const (
 type Actor string
 
 // Human は "human:" に空でない id が続くとき true(決定 D28、D29)。
-func (a Actor) Human() bool { panic("not implemented") }
+func (a Actor) Human() bool {
+	id, ok := strings.CutPrefix(string(a), "human:")
+
+	return ok && id != ""
+}
 
 // ParseActor は <producer>/<version> か <scheme>:<id> の形を確かめる(okf new --by)。
-func ParseActor(s string) (Actor, error) { panic("not implemented") } //nolint:revive // スタブ。引数は実装で使う(設計 5.3)。
+// 最初の区切り(: か /)より前は空でなく空白を含まない。後ろは空でない。制御文字と前後の空白は断る。
+func ParseActor(s string) (Actor, error) {
+	i := strings.IndexAny(s, ":/")
+	if i <= 0 || i == len(s)-1 || strings.ContainsFunc(s[:i], unicode.IsSpace) ||
+		strings.ContainsFunc(s, unicode.IsControl) || strings.TrimSpace(s) != s {
+		return "", fmt.Errorf("%s: %w: want <producer>/<version> or <scheme>:<id>", s, ErrInvalidValue)
+	}
+
+	return Actor(s), nil
+}
 
 // Generated は generated(§5.2)。
 type Generated struct {
@@ -144,7 +177,9 @@ type Computation struct {
 // 条件は type、runtime、attester.resource、computation の 4 つ。executor は問わない(§10.2 で Optional)。
 type Attestation struct {
 	Attestable bool
-	Missing    []string // そろっていない条件。下の定数を、この順で。Attestable なら空
+	// そろっていない条件。type が Attested Computation でなければ、ほかの条件は当てはまらないので [type] だけ。
+	// type が合っていれば、そろっていない条件をすべて、下の定数の順で。Attestable なら空
+	Missing []string
 }
 
 // Attestation.Missing の値。
