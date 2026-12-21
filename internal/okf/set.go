@@ -19,23 +19,12 @@ func SetField(src []byte, key, value string) ([]byte, error) {
 		return nil, err
 	}
 
-	b, ok := findBlock(src)
-	if !ok {
-		return nil, ErrNoFrontmatter
+	d, err := openFrontmatter(src)
+	if err != nil {
+		return nil, err
 	}
 
-	fm := src[b.start:b.end]
-
-	m, diags := parseFrontmatter("", fm)
-	if m == nil {
-		return nil, fmt.Errorf("%w: %s", ErrNotEditable, diags[0].Message)
-	}
-
-	if m.Style&yaml.FlowStyle != 0 {
-		return nil, fmt.Errorf("%w: the frontmatter is a flow mapping", ErrNotEditable)
-	}
-
-	e, err := planEdit(fm, m, key, value, b.eol(src))
+	e, err := d.planEdit(key, value)
 	if err != nil {
 		return nil, err
 	}
@@ -44,12 +33,7 @@ func SetField(src []byte, key, value string) ([]byte, error) {
 		return slices.Clone(src), nil
 	}
 
-	out := slices.Concat(src[:b.start+e.from], []byte(e.text), src[b.start+e.to:])
-	if !sameExcept(m, out[b.start:b.end+len(out)-len(src)], e.index, key, value) {
-		return nil, fmt.Errorf("%w: the value could not be replaced without changing other values", ErrNotEditable)
-	}
-
-	return out, nil
+	return d.rewrite(key, e.index, stringNode(value), e.splice)
 }
 
 // structuredKeys は値が構造を持つ家族のキー。okf set では書かない(D48)。
@@ -80,31 +64,24 @@ func checkField(key, value string) error {
 	return nil
 }
 
-// edit は frontmatter の YAML の中の 1 か所の書き換え。[from, to) を text で置き換える。
+// edit はトップレベルのキーに文字列を設定する書き換え。
 type edit struct {
-	from, to int
-	text     string
-	index    int  // 値を置くキーの、マッピングの Content での位置
-	none     bool // 今の値が同じ文字列なので変えない
+	splice
+
+	index int  // 値を置くキーの、マッピングの Content での位置
+	none  bool // 今の値が同じ文字列なので変えない
 }
 
-// planEdit はトップレベルのマッピング m の key に value を設定する書き換えを決める。eol はファイルの改行。
-func planEdit(fm []byte, m *yaml.Node, key, value, eol string) (edit, error) {
-	indent := topIndent(fm, m)
-
-	i := keyIndex(m, key)
+// planEdit はトップレベルのマッピングの key に value を設定する書き換えを決める。
+func (d *editor) planEdit(key, value string) (edit, error) {
+	i := keyIndex(d.m, key)
 	if i < 0 {
-		if nonSpecificKey(fm, m, key) {
-			return edit{}, fmt.Errorf("%s: %w: a key with the non-specific tag ! may be the same key", key, ErrNotEditable)
-		}
+		s, err := d.appendKey(key, quoteYAML(value))
 
-		line := strings.Repeat(" ", indent) + yamlKey(key) + ": " + quoteYAML(value) + eol
-		at := appendAt(fm)
-
-		return edit{from: at, to: at, text: line, index: len(m.Content)}, nil
+		return edit{splice: s, index: len(d.m.Content)}, err
 	}
 
-	v := m.Content[i+1]
+	v := d.m.Content[i+1]
 	cur := unalias(v)
 
 	switch {
@@ -116,26 +93,12 @@ func planEdit(fm []byte, m *yaml.Node, key, value, eol string) (edit, error) {
 		return edit{none: true}, nil
 	}
 
-	sp := valueSpan(fm, indent, v)
-	text := quoteYAML(value) + string(sp.tail)
-
-	// 次の行に書いたブロックスカラーの指示子はマッピングの列にも置けるが、引用符のスカラーは置けない。
-	if pad := indent + 1 - sp.col; pad > 0 {
-		text = strings.Repeat(" ", pad) + text
+	s, ok := replaceScalar(d.fm, d.indent, v, quoteYAML(value))
+	if !ok {
+		return edit{}, fmt.Errorf("%s: %w: the key has no value indicator", key, ErrNotEditable)
 	}
 
-	text = string(sp.head) + text
-
-	if sp.from == sp.to {
-		// 何も書いていない値は : の直後に空白を挟んで足す。: がなければ(? key だけのキー)足す場所がない。
-		if sp.from == 0 || fm[sp.from-1] != ':' {
-			return edit{}, fmt.Errorf("%s: %w: the key has no value indicator", key, ErrNotEditable)
-		}
-
-		text = " " + text
-	}
-
-	return edit{from: sp.from, to: sp.to, text: text, index: i}, nil
+	return edit{splice: s, index: i}, nil
 }
 
 // keyIndex はトップレベルのマッピング m で、core schema で文字列 key になるキーの Content での位置を返す。
@@ -203,26 +166,6 @@ func appendAt(fm []byte) int {
 	}
 
 	return len(fm)
-}
-
-// sameExcept は書き換えた frontmatter の YAML fm が 1 つのマッピングとして読め、before と同じキーと値を
-// 同じ順に持ち、index 番目のキーの値(新しいキーなら最後に足した組)だけが二重引用符の文字列 value で
-// あることを確かめる。値の範囲の求め方が yaml.v3 の読み方とずれる入力を、壊した結果にせず断るため。
-func sameExcept(before *yaml.Node, fm []byte, index int, key, value string) bool {
-	after, _ := parseFrontmatter("", fm)
-	if after == nil || len(after.Content) != max(len(before.Content), index+2) {
-		return false
-	}
-
-	for i := range before.Content {
-		if i != index+1 && !sameNode(before.Content[i], after.Content[i]) {
-			return false
-		}
-	}
-
-	k, v := unalias(after.Content[index]), after.Content[index+1]
-
-	return isString(k) && k.Value == key && v.Style == yaml.DoubleQuotedStyle && v.Value == value
 }
 
 // sameNode は a と b が同じ YAML の値か(位置とコメントは比べない。alias は名前で比べる)。
@@ -314,6 +257,12 @@ func escapeRune(r rune) string {
 // id は Read が見つけた概念の ID と完全一致で探す(なければ ErrNoConcept。ID の規則 D51 はかけない)。
 // ファイルのバイト列が変わったかを返す。
 func SetConceptField(root, id, key, value string) (changed bool, err error) {
+	return editConcept(root, id, func(src []byte) ([]byte, error) { return SetField(src, key, value) })
+}
+
+// editConcept は root のバンドルの概念 id のファイルに rewrite をかけ、変わっていれば原子的に書き換える(D55)。
+// ファイルのバイト列が変わったかを返す。
+func editConcept(root, id string, rewrite func(src []byte) ([]byte, error)) (changed bool, err error) {
 	b, err := Read(root)
 	if err != nil {
 		return false, err
@@ -335,7 +284,7 @@ func SetConceptField(root, id, key, value string) (changed bool, err error) {
 		return false, pathError(c.Path, err)
 	}
 
-	out, err := SetField(src, key, value)
+	out, err := rewrite(src)
 	if err != nil {
 		return false, fmt.Errorf("%s: %w", c.Path, err)
 	}
