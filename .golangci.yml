@@ -1,0 +1,99 @@
+version: "2"
+
+run:
+  timeout: 5m
+  tests: true
+
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
+
+linters:
+  enable:
+    # correctness
+    - govet
+    - staticcheck
+    - unused
+    - errcheck
+    - errorlint
+    - nilerr
+    - forcetypeassert
+    - copyloopvar
+    - durationcheck
+    - reassign
+    # style
+    - gocritic
+    - revive
+    - whitespace
+    - misspell
+    - dupword
+    - predeclared
+    - errname
+    - asciicheck
+    - bidichk
+    # performance and simplification
+    - perfsprint
+    - unconvert
+    - ineffassign
+    # security
+    - gosec
+    # tests
+    - usetesting
+    # modernization and meta
+    - modernize
+    - intrange
+    - usestdlibvars
+    - exhaustive
+    - nolintlint
+    # project rules (settings.forbidigo)
+    - forbidigo
+
+  settings:
+    errcheck:
+      check-type-assertions: true
+      exclude-functions:
+        # 読むために開いたディレクトリを閉じる失敗は、呼び出し側にできることがない。
+        - (*os.Root).Close
+    exhaustive:
+      default-signifies-exhaustive: true
+    nolintlint:
+      require-explanation: true
+      require-specific: true
+    forbidigo:
+      analyze-types: true
+      forbid:
+        - pattern: ^time\.Now$
+          msg: internal/okf は時刻を呼び出し側から受け取る(設計 1.2)。
+        # os.OpenRoot(とその Root のメソッド)を通さないファイル操作。
+        # os.MkdirAll は Init がルートのディレクトリそのものを作るので許す(設計 5.3)。
+        - pattern: ^os\.(Open|OpenFile|ReadFile|WriteFile|Create|CreateTemp|MkdirTemp|Stat|Lstat|ReadDir|Readlink|Rename|Remove|RemoveAll|Mkdir|Chmod|Chown|Lchown|Chtimes|Truncate|Link|Symlink|DirFS|CopyFS)$
+          msg: internal/okf のファイル操作は os.OpenRoot を通す(設計 1.2)。
+
+  exclusions:
+    generated: lax
+    paths:
+      # 凍結したスイートと参照実装は変えない(scripts/check-frozen.sh)。
+      - ^okfconformance/
+      - ^internal/refimpl/
+    rules:
+      # forbidigo の規則は internal/okf の実装だけにかける。テストは一時ディレクトリを直接作る。
+      - linters: [forbidigo]
+        path-except: ^internal/okf/
+      - linters: [forbidigo]
+        path: _test\.go$
+      # テストは一時ディレクトリに、読み書きできるファイルを作る。
+      - linters: [gosec]
+        path: _test\.go$
+
+formatters:
+  enable:
+    - gofumpt
+    - goimports
+  settings:
+    goimports:
+      local-prefixes:
+        - github.com/sori883/okf-cli
+  exclusions:
+    paths:
+      - ^okfconformance/
+      - ^internal/refimpl/
