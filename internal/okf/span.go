@@ -2,6 +2,8 @@ package okf
 
 import (
 	"bytes"
+	"slices"
+	"strings"
 	"unicode/utf8"
 
 	"go.yaml.in/yaml/v3"
@@ -105,7 +107,8 @@ type span struct {
 func valueSpan(src []byte, indent int, v *yaml.Node) span {
 	c := at(src, v.Line, v.Column)
 	s := span{from: c.pos, col: c.col}
-	tagged := v.Style&yaml.TaggedStyle != 0
+	// yaml.v3 は非特定タグ ! を捨て、TaggedStyle を付けない。ノードの位置はどちらもタグ。
+	tagged := v.Style&yaml.TaggedStyle != 0 || c.peek() == '!'
 
 	if tagged {
 		for !c.blankz() {
@@ -305,4 +308,180 @@ func (c *cursor) blockBreaks(indent *int, parentIndent int) {
 	if *indent == 0 {
 		*indent = max(maxIndent, parentIndent+1, 1)
 	}
+}
+
+// collectionSpan は、字下げ indent のブロックのマッピングの値であるリストかマッピング v が src の中で
+// 占める範囲 [from, to) を返す。limit は値が越えない位置。フロー形式は、始まりと同じ行の閉じの括弧の
+// 後ろまで。ブロック形式は limit より前の、空でもコメントだけでもない最後の行の行末の手前まで(後ろの
+// 空行とコメントの行は値に含めない。D49)。
+//
+// 終わりは yaml.v3 の字句解析をなぞって決めない。候補の範囲を単独で読み直し、v と同じ値になることを
+// 確かめる(readsAs)。ならなければ ok は false。alias を含む値は、参照先が範囲の外にあって単独では
+// 読めないので、呼ぶ前に断る。
+func collectionSpan(src []byte, v *yaml.Node, indent, limit int) (from, to int, ok bool) {
+	c := at(src, v.Line, v.Column)
+	if c.pos >= limit {
+		return 0, 0, false
+	}
+
+	from, col := c.pos, c.col
+	c.src = src[:limit]
+
+	if v.Style&yaml.FlowStyle == 0 {
+		to = c.lastContent()
+
+		return from, to, readsAs(src, from, to, indent, col, v, true)
+	}
+
+	closer := byte(']')
+	if v.Kind == yaml.MappingNode {
+		closer = '}'
+	}
+
+	// 閉じの括弧の候補を左から試す。値の途中までが v と同じ値に読めることはないので、最初に読めた候補が終わり。
+	for tries := 0; !c.end() && c.breakLen() == 0 && tries < maxFlowClosers; {
+		ch := c.peek()
+		c.next()
+
+		if ch != closer {
+			continue
+		}
+
+		tries++
+
+		if readsAs(src, from, c.pos, indent, col, v, false) {
+			return from, c.pos, true
+		}
+	}
+
+	return 0, 0, false
+}
+
+// maxFlowClosers は、フロー形式の値の終わりとして試す閉じの括弧の数の上限。超える値は断る。
+const maxFlowClosers = 256
+
+// readsAs は src の [from, to) が、字下げ indent のブロックのマッピングの値 v のバイト列そのものかを確かめる。
+// その範囲だけを同じ字下げと列に置いて単独で読み直し、v と同じ値になれば true。comments でなければ、
+// 範囲がコメントを含まないことも確かめる(読み直しの比較はコメントを見ないので、値と一緒にコメントを
+// 消さないため)。col は from の列。
+func readsAs(src []byte, from, to, indent, col int, v *yaml.Node, comments bool) bool {
+	head := strings.Repeat(" ", indent) + "k:"
+
+	// キーと同じ行に書いた値は同じ行に、次の行からの値は次の行に置く。
+	if gap := gapStart(src, from); multiline(src[gap:from]) {
+		head += "\n" + strings.Repeat(" ", col)
+	} else {
+		head += strings.Repeat(" ", max(col-len(head), 1))
+	}
+
+	// 最後の行は行末まで読む(行末のないブロックスカラーは別の値になる)。
+	end := &cursor{src: src, pos: to}
+	doc := parseDocument(slices.Concat([]byte(head), src[from:to+end.breakLen()]))
+
+	if doc == nil || doc.Content[0].Kind != yaml.MappingNode || len(doc.Content[0].Content) != 2 {
+		return false
+	}
+
+	return sameNode(v, doc.Content[0].Content[1]) && (comments || !holds(doc, hasComment))
+}
+
+// gapStart は、pos の手前に続く空白と行末の始まりの位置を返す。
+func gapStart(src []byte, pos int) int {
+	for {
+		n := 0
+
+		for _, s := range append([][]byte{[]byte(" "), []byte("\t")}, yamlBreaks...) {
+			if bytes.HasSuffix(src[:pos], s) {
+				n = len(s)
+
+				break
+			}
+		}
+
+		if n == 0 {
+			return pos
+		}
+
+		pos -= n
+	}
+}
+
+// commentLine は b が、コメントだけの行を含めば true。
+func commentLine(b []byte) bool {
+	for c := (&cursor{src: b}); !c.end(); c.next() {
+		start := c.pos
+		c.skipLine()
+
+		if bytes.HasPrefix(bytes.TrimLeft(b[start:c.pos], " \t"), []byte("#")) {
+			return true
+		}
+	}
+
+	return false
+}
+
+// isFlowIndicator は、フロー形式の中で引用符のないスカラーを終わらせる文字。
+func isFlowIndicator(b byte) bool {
+	return b == ',' || b == '[' || b == ']' || b == '{' || b == '}'
+}
+
+// valueIndicator は今の位置の : が、フロー形式の中で値の指示子なら true。
+func (c *cursor) valueIndicator() bool {
+	next := &cursor{src: c.src, pos: c.pos + 1}
+
+	return c.peek() == ':' && (next.blankz() || isFlowIndicator(next.peek()))
+}
+
+// flowScalarEnd は、1 行のフロー形式のマッピングの値である、タグのないスカラー v の後ろの位置を返す。
+// c は v の始まり。
+func (c *cursor) flowScalarEnd(v *yaml.Node) int {
+	if v.Style&(yaml.DoubleQuotedStyle|yaml.SingleQuotedStyle) != 0 {
+		return c.quotedEnd()
+	}
+
+	end := c.pos
+
+	for !c.end() && c.breakLen() == 0 && !isFlowIndicator(c.peek()) && !c.valueIndicator() {
+		if c.peek() == '#' && end < c.pos {
+			break
+		}
+
+		blank := c.blank()
+		c.next()
+
+		if !blank {
+			end = c.pos
+		}
+	}
+
+	return end
+}
+
+// lastContent は、今の位置から src の終わりまでの、空でもコメントだけでもない最後の行の、行末の手前の位置を返す。
+func (c *cursor) lastContent() int {
+	to := c.pos
+
+	for !c.end() {
+		start := c.pos
+		c.skipLine()
+
+		if line := bytes.TrimLeft(c.src[start:c.pos], " \t"); len(line) > 0 && line[0] != '#' {
+			to = c.pos
+		}
+
+		c.next()
+	}
+
+	return to
+}
+
+// multiline は b が行末を含めば true。
+func multiline(b []byte) bool {
+	for c := (&cursor{src: b}); !c.end(); c.next() {
+		if c.breakLen() > 0 {
+			return true
+		}
+	}
+
+	return false
 }

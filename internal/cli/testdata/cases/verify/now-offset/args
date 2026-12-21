@@ -1,0 +1,6 @@
+verify
+metrics/revenue
+--by
+human:bob
+--now
+2026-09-02T18:00:00+09:00
