@@ -135,12 +135,12 @@ func (d *editor) valueLimit(index int) int {
 }
 
 // replaceScalar は、字下げ indent のブロックのマッピングの値であるスカラー v を、1 行の値 text に
-// 置き換える書き換えを返す(D49)。置く場所がないか、置き換える範囲が v のバイト列そのものだと
-// 確かめられなければ ok は false。
-func replaceScalar(fm []byte, indent int, v *yaml.Node, text string) (s splice, ok bool) {
+// 置き換える書き換えを返す(D49)。書き換えられなければ、理由の文 why を返す(空なら書き換えられる)。
+// 理由は、置き換える範囲が v のバイト列そのものだと確かめられない(whyNoEnd)か、置く場所がない(whyNoColon)。
+func replaceScalar(fm []byte, indent int, v *yaml.Node, text string) (s splice, why string) {
 	sp, ok := scalarSpan(fm, indent, v)
 	if !ok {
-		return splice{}, false
+		return splice{}, whyNoEnd
 	}
 
 	text += string(sp.tail)
@@ -155,13 +155,13 @@ func replaceScalar(fm []byte, indent int, v *yaml.Node, text string) (s splice, 
 	if sp.from == sp.to {
 		// 何も書いていない値は : の直後に空白を挟んで足す。: がなければ(? key だけのキー)足す場所がない。
 		if sp.from == 0 || fm[sp.from-1] != ':' {
-			return splice{}, false
+			return splice{}, whyNoColon
 		}
 
 		text = " " + text
 	}
 
-	return splice{from: sp.from, to: sp.to, text: text}, true
+	return splice{from: sp.from, to: sp.to, text: text}, ""
 }
 
 // scalarSpan は valueSpan の結果を、その範囲を単独で読み直して確かめてから返す(readsAs)。

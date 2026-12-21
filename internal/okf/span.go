@@ -97,7 +97,7 @@ func (c *cursor) skipLine() {
 // 新しい値は head + (字下げ) + 値 + tail と書き、値は col 列目から始まる。
 type span struct {
 	from, to int
-	head     []byte // タグと中身の間のコメント(タグは取り除き、コメントと行の形は残す)
+	head     []byte // タグと中身の間にコメントがあるときの、その間のバイト列(タグと、その後ろの区切りの空白 1 つを除く)
 	tail     []byte // ブロックスカラーのヘッダーの行末コメント
 	col      int
 }
@@ -128,7 +128,12 @@ func valueSpan(src []byte, indent int, v *yaml.Node) span {
 		c.skipSpace()
 
 		if gap := src[tagEnd:c.pos]; bytes.IndexByte(gap, '#') >= 0 {
-			s.head, s.col = bytes.TrimLeft(gap, " \t"), c.col
+			// タグは、後ろの区切りの空白 1 つと一緒に取り除く。残りの空白は値の外なので残す。
+			if gap[0] == ' ' || gap[0] == '\t' {
+				gap = gap[1:]
+			}
+
+			s.head, s.col = gap, c.col
 		}
 	}
 
@@ -242,16 +247,20 @@ func (c *cursor) docMarker() bool {
 }
 
 // blockEnd はブロックスカラー(| か >)の、最後の中身の行の行末の手前の位置を返す(yaml_parser_scan_block_scalar)。
-// 中身の行がなければ指示子の後ろ。中身の行があってヘッダーに行末コメントがあれば、tail は指示子の後ろから
+// 中身の行がなければ指示子の後ろ。末尾の改行を残す形(+)では、後ろに続く空の行も値なので、最後の空の行の
+// 行末の手前まで。中身の行があってヘッダーに行末コメントがあれば、tail は指示子の後ろから
 // 行末まで(置き換えた値の後ろに残す)。parentIndent はトップレベルのマッピングの字下げ。
 func (c *cursor) blockEnd(parentIndent int) (to int, tail []byte) {
 	c.next() // | か >
 
 	increment := 0
 
+	keep := false
+
 	for range 2 {
 		switch ch := c.peek(); {
 		case ch == '+' || ch == '-':
+			keep = keep || ch == '+'
 			c.next()
 		case '1' <= ch && ch <= '9':
 			increment = int(ch - '0')
@@ -283,7 +292,33 @@ func (c *cursor) blockEnd(parentIndent int) (to int, tail []byte) {
 		tail = comment
 	}
 
+	if keep {
+		to = (&cursor{src: c.src, pos: to}).lastBlankLine()
+	}
+
 	return to, tail
+}
+
+// lastBlankLine は、今の位置(行末の手前)の後ろに続く、空白だけの行のうち最後の行の、行末の手前の位置を返す。
+// 続かなければ今の位置。
+func (c *cursor) lastBlankLine() int {
+	to := c.pos
+
+	for c.breakLen() > 0 {
+		c.next()
+
+		for c.peek() == ' ' {
+			c.next()
+		}
+
+		if c.breakLen() == 0 {
+			break
+		}
+
+		to = c.pos
+	}
+
+	return to
 }
 
 // blockBreaks は字下げの空白と空の行を飛ばし、字下げが決まっていなければ決める
