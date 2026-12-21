@@ -1,0 +1,2 @@
+tables/index.md:1: violation: reserved-frontmatter: index.md in a subdirectory has frontmatter
+not conformant: 1 violation, 0 warnings

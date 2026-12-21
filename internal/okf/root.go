@@ -2,7 +2,6 @@ package okf
 
 import (
 	"bytes"
-	"errors"
 	"fmt"
 	"io/fs"
 	"os"
@@ -10,36 +9,19 @@ import (
 	"slices"
 )
 
-// ErrNotDirectory は、ルートとして渡したパスがディレクトリでないことを表す。
-var ErrNotDirectory = errors.New("not a directory")
-
 // FindRoot は dir から上へたどり、閉じた frontmatter のブロックを持つ index.md がある
 // 最も近いディレクトリを返す。なければ dir(絶対パス)を返す(決定 D56)。
 //
 // 返すパスはシンボリックリンクを解いた形で、上へのたどり方も実際のディレクトリの親に従う。
 func FindRoot(dir string) (string, error) {
-	// filepath.Abs は .. を字面で消すので、シンボリックリンクを解く前には使わない。
-	if !filepath.IsAbs(dir) {
-		wd, err := os.Getwd()
-		if err != nil {
-			return "", err
-		}
-
-		dir = wd + string(filepath.Separator) + dir
-	}
-
-	start, err := filepath.EvalSymlinks(dir)
+	start, err := realDir(dir)
 	if err != nil {
 		return "", err
 	}
 
 	for d := start; ; d = filepath.Dir(d) {
-		r, err := os.OpenRoot(d)
+		r, err := openDir(d)
 		if err != nil {
-			if d == start {
-				return "", openDirError(d, err)
-			}
-
 			return "", err
 		}
 
@@ -60,25 +42,36 @@ func FindRoot(dir string) (string, error) {
 	}
 }
 
-// openDirError は os.OpenRoot(dir) が返した err を、dir がディレクトリでなければ ErrNotDirectory にする。
-// os.OpenRoot はファイルを渡すと番兵でない error を返すので、親から種類を見る。
-func openDirError(dir string, err error) error {
-	parent := filepath.Dir(dir)
-	if parent == dir {
-		return err
+// realDir は dir を絶対パスにし、シンボリックリンクを解く。
+func realDir(dir string) (string, error) {
+	// filepath.Abs は .. を字面で消すので、シンボリックリンクを解く前には使わない。
+	if !filepath.IsAbs(dir) {
+		wd, err := os.Getwd()
+		if err != nil {
+			return "", err
+		}
+
+		dir = wd + string(filepath.Separator) + dir
 	}
 
-	r, perr := os.OpenRoot(parent)
-	if perr != nil {
-		return err
-	}
-	defer r.Close()
+	return filepath.EvalSymlinks(dir)
+}
 
-	if fi, lerr := r.Lstat(filepath.Base(dir)); lerr == nil && !fi.IsDir() {
-		return fmt.Errorf("%s: %w", dir, ErrNotDirectory)
+// openDir は dir(シンボリックリンクを解いたパス)を os.Root として開く。dir がディレクトリでなければ
+// 開かずに ErrNotDirectory を返す。FIFO は開くと書き手が来るまで止まるので、種類は開く前に親から見る。
+func openDir(dir string) (*os.Root, error) {
+	if parent := filepath.Dir(dir); parent != dir {
+		if r, err := os.OpenRoot(parent); err == nil {
+			fi, err := r.Lstat(filepath.Base(dir))
+			_ = r.Close()
+
+			if err == nil && !fi.IsDir() {
+				return nil, fmt.Errorf("%s: %w", dir, ErrNotDirectory)
+			}
+		}
 	}
 
-	return err
+	return os.OpenRoot(dir)
 }
 
 // hasRootIndex は r の index.md が閉じた frontmatter のブロックを持つかを返す。
