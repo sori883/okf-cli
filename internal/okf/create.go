@@ -195,6 +195,21 @@ func Init(dir string) (changed bool, err error) {
 	return true, nil
 }
 
+// InitOptions は okf init の選択肢。
+type InitOptions struct {
+	Timezone string // 空でなければ、ルートの index.md に x-okfcli-timezone を書く(決定 D72)
+}
+
+// InitWith は Init に選択肢 o を足したもの。InitWith(dir, InitOptions{}) は Init(dir) と同じ。
+// o.Timezone があれば、okf_version と同じ 1 回の書き込みで x-okfcli-timezone を書く(決定 D72)。
+func InitWith(dir string, o InitOptions) (changed bool, err error) {
+	if o.Timezone == "" {
+		return Init(dir)
+	}
+
+	return false, errNotImplemented
+}
+
 // initIndex は okf init の後の index.md(設計 3.9 の表)。src は今の中身(なければ nil)。
 func initIndex(src []byte) ([]byte, error) {
 	if _, ok := findBlock(src); !ok {

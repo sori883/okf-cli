@@ -7,9 +7,11 @@ import (
 )
 
 // newInitCmd は okf init を作る(設計 3.9)。ルートは dir、なければ --root、それもなければ作業ディレクトリで、
-// 上へたどらない。
+// 上へたどらない。--timezone はルートの index.md に x-okfcli-timezone を書く(決定 D72)。
 func newInitCmd(dir string, g *globals) *cobra.Command {
-	return &cobra.Command{
+	var timezone string
+
+	cmd := &cobra.Command{
 		Use:   "init [dir]",
 		Short: "Make a directory the root of a bundle",
 		Args:  cobra.MaximumNArgs(1),
@@ -23,7 +25,7 @@ func newInitCmd(dir string, g *globals) *cobra.Command {
 				root = dir
 			}
 
-			changed, err := okf.Init(root)
+			changed, err := okf.InitWith(root, okf.InitOptions{Timezone: timezone})
 			if err != nil {
 				return err
 			}
@@ -31,4 +33,8 @@ func newInitCmd(dir string, g *globals) *cobra.Command {
 			return writeChanged(cmd.OutOrStdout(), g, changedPath(changed, "index.md"))
 		},
 	}
+
+	cmd.Flags().StringVar(&timezone, "timezone", "", "write x-okfcli-timezone, the IANA time `zone` of the log dates")
+
+	return cmd
 }

@@ -10,7 +10,7 @@ import (
 	"github.com/sori883/okf-cli/internal/okf"
 )
 
-// このファイルは init、new、set、index、verify、revise、deprecate に共通の出力(設計 3.8)と、verify と revise に共通の
+// このファイルは init、new、set、index、verify、revise、deprecate、log に共通の出力(設計 3.8)と、verify と revise に共通の
 // 作り(v0.2 の設計)を置く。
 
 // changedJSON は書くコマンドの JSON の出力。
