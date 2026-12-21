@@ -157,8 +157,27 @@ func openRoot(root string) (*os.Root, error) {
 const initBlock = "---\nokf_version: \"0.3\"\n---\n"
 
 // Init は dir をバンドルルートにする(決定 D53)。index.md のバイト列が変わったかを返す。
-// dir がなければ作る。
+// dir がなければ作る。InitWith(dir, InitOptions{}) と同じ。
 func Init(dir string) (changed bool, err error) {
+	return InitWith(dir, InitOptions{})
+}
+
+// InitOptions は okf init の選択肢。
+type InitOptions struct {
+	Timezone string // 空でなければ、ルートの index.md に x-okfcli-timezone を書く(決定 D72)
+}
+
+// InitWith は Init に選択肢 o を足したもの。InitWith(dir, InitOptions{}) は Init(dir) と同じ。
+// o.Timezone があれば、okf_version と同じ 1 回の書き込みで x-okfcli-timezone を書く(決定 D72)。
+// キーがないか値が欠落の形なら書き、同じ値なら何もせず、違う値なら ErrInvalidValue。
+// 知らない名前と Local は ErrInvalidValue で、ディレクトリも作らない。
+func InitWith(dir string, o InitOptions) (changed bool, err error) {
+	if o.Timezone != "" {
+		if _, err := loadZone(o.Timezone); err != nil {
+			return false, fmt.Errorf("%s: %w", timezoneKey, err)
+		}
+	}
+
 	r, err := openRoot(dir)
 	if errors.Is(err, fs.ErrNotExist) {
 		//nolint:gosec // バンドルは人とほかのツールが読むディレクトリ。権限は mkdir(1) と同じく umask に任せる。
@@ -179,7 +198,16 @@ func Init(dir string) (changed bool, err error) {
 		return false, err
 	}
 
+	// 読めないブロックの中に、すでにタイムゾーンが書かれているかもしれない。前に新しいブロックを足して隠さない。
+	if why := hiddenFrontmatter(src); o.Timezone != "" && why != isConcept {
+		return false, fmt.Errorf("index.md: %s: %w: %s", timezoneKey, ErrNotEditable, why.text().advice)
+	}
+
 	out, err := initIndex(src)
+	if err == nil && o.Timezone != "" {
+		out, err = setTimezone(out, o.Timezone)
+	}
+
 	if err != nil {
 		return false, fmt.Errorf("index.md: %w", err)
 	}
@@ -193,21 +221,6 @@ func Init(dir string) (changed bool, err error) {
 	}
 
 	return true, nil
-}
-
-// InitOptions は okf init の選択肢。
-type InitOptions struct {
-	Timezone string // 空でなければ、ルートの index.md に x-okfcli-timezone を書く(決定 D72)
-}
-
-// InitWith は Init に選択肢 o を足したもの。InitWith(dir, InitOptions{}) は Init(dir) と同じ。
-// o.Timezone があれば、okf_version と同じ 1 回の書き込みで x-okfcli-timezone を書く(決定 D72)。
-func InitWith(dir string, o InitOptions) (changed bool, err error) {
-	if o.Timezone == "" {
-		return Init(dir)
-	}
-
-	return false, errNotImplemented
 }
 
 // initIndex は okf init の後の index.md(設計 3.9 の表)。src は今の中身(なければ nil)。

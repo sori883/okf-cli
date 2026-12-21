@@ -1,6 +1,8 @@
 package cli
 
 import (
+	"fmt"
+
 	"github.com/spf13/cobra"
 
 	"github.com/sori883/okf-cli/internal/okf"
@@ -16,6 +18,11 @@ func newInitCmd(dir string, g *globals) *cobra.Command {
 		Short: "Make a directory the root of a bundle",
 		Args:  cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
+			// --timezone "" は省いたのではなく、名前のないタイムゾーン。
+			if cmd.Flags().Changed("timezone") && timezone == "" {
+				return fmt.Errorf("--timezone: %w: the time zone is empty; give an IANA name such as Asia/Tokyo, or leave out --timezone", okf.ErrInvalidValue)
+			}
+
 			root, given, err := givenRoot(dir, g, args)
 			if err != nil {
 				return err

@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"fmt"
 	"time"
 
 	"github.com/spf13/cobra"
@@ -18,6 +19,11 @@ func newLogCmd(dir string, g *globals) *cobra.Command {
 		Short: "Add an entry to today's section of log.md",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
+			// --dir "" は省いたのではなく、名前のないディレクトリ。ルートは --dir を省いて表す。
+			if cmd.Flags().Changed("dir") && logDir == "" {
+				return fmt.Errorf("--dir: %w: the directory is empty; to write the log.md of the bundle root, leave out --dir", okf.ErrInvalidValue)
+			}
+
 			root, err := bundleRoot(dir, g, nil)
 			if err != nil {
 				return err
