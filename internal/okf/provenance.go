@@ -57,9 +57,9 @@ func Verify(src []byte, by Actor, at time.Time) ([]byte, error) {
 	case ev.isOnly(v):
 		return slices.Clone(src), nil
 	case v.Kind == yaml.AliasNode:
-		return nil, notEditable(key, "the value is an alias")
+		return nil, notEditable(key, whyAlias)
 	case v.Anchor != "":
-		return nil, notEditable(key, "the value has an anchor")
+		return nil, notEditable(key, whyAnchor)
 	}
 
 	s, err := d.replaceVerified(i, ev.text())
@@ -87,11 +87,11 @@ func (d *editor) replaceVerified(index int, text string) (splice, error) {
 
 	switch {
 	case multiline(d.fm[gap:from]) && !colon:
-		return splice{}, notEditable(key, "a comment or a tag stands between the key and the value")
+		return splice{}, notEditable(key, "a comment or a tag stands between the key and its value; move it to another line, then run again")
 	case multiline(d.fm[gap:from]):
 		return splice{from: gap, to: to, text: " " + text}, nil
 	case from == to && !colon:
-		return splice{}, notEditable(key, "the key has no value indicator")
+		return splice{}, notEditable(key, whyNoColon)
 	case gap == from && colon:
 		text = " " + text
 	}
@@ -109,13 +109,13 @@ func (d *editor) verifiedSpan(index int) (from, to int, err error) {
 	if v.Kind == yaml.ScalarNode {
 		// 欠落の形(null、""。§11.2 規則 1)は事象を持たない。ほかのスカラーは事象でも欠落でもないので断る。
 		if present(v) != nil {
-			return 0, 0, notEditable(key, "the value is a scalar")
+			return 0, 0, notEditable(key, fmt.Sprintf("the value %q is neither one event nor a list of events; remove the value, then run again", rawValue(v)))
 		}
 
 		// タグと値の間のコメントと、ブロックスカラーのヘッダーのコメントは、行き先を決めずに断る。
 		sp, ok := scalarSpan(d.fm, d.indent, v)
 		if !ok || len(sp.head)+len(sp.tail) > 0 {
-			return 0, 0, notEditable(key, "the extent of the value cannot be determined")
+			return 0, 0, notEditable(key, whyNoExtent)
 		}
 
 		return sp.from, sp.to, nil
@@ -124,10 +124,10 @@ func (d *editor) verifiedSpan(index int) (from, to int, err error) {
 	switch {
 	case holds(v, isAnchored):
 		// 値の中のアンカーは、ほかの場所の alias が参照しているかもしれない。
-		return 0, 0, notEditable(key, "the value holds an anchor")
+		return 0, 0, notEditable(key, whyAnchor)
 	case holds(v, isAlias):
 		// 参照先が値の外にあるので、値の範囲を単独で読み直して確かめられない。
-		return 0, 0, notEditable(key, "the value holds an alias")
+		return 0, 0, notEditable(key, whyAlias)
 	}
 
 	from, to, ok := collectionSpan(d.fm, v, d.indent, d.valueLimit(index))
@@ -135,10 +135,10 @@ func (d *editor) verifiedSpan(index int) (from, to int, err error) {
 	switch {
 	case !ok:
 		// 複数行のフロー形式もここで断る(collectionSpan は 1 行のフロー形式だけを見つける)。
-		return 0, 0, notEditable(key, "the extent of the value cannot be determined")
+		return 0, 0, notEditable(key, whyNoExtent)
 	case commentLine(d.fm[from:to]):
 		// 事象の行の行末のコメントは値と一緒に消す。コメントだけの行は、消すのか残すのかを決めずに断る。
-		return 0, 0, notEditable(key, "the value holds a comment line")
+		return 0, 0, notEditable(key, "the value has a comment line inside it, which the rewrite would delete; move or remove the comment, then run again")
 	}
 
 	return from, to, nil
@@ -197,22 +197,22 @@ func (d *editor) reviseGenerated(index int, ev event) ([]splice, *yaml.Node, err
 
 	switch {
 	case g.Kind == yaml.AliasNode:
-		return nil, nil, notEditable(key, "the value is an alias")
+		return nil, nil, notEditable(key, whyAlias)
 	case g.Anchor != "":
-		return nil, nil, notEditable(key, "the value has an anchor")
+		return nil, nil, notEditable(key, whyAnchor)
 	case g.Kind != yaml.MappingNode:
-		return nil, nil, notEditable(key, "the value is not a mapping")
+		return nil, nil, notEditable(key, `the value is not a mapping with by and at; remove the generated line or write it by hand as { by: "...", at: "..." }, then run again`)
 	case g.Style&yaml.TaggedStyle != 0:
-		return nil, nil, notEditable(key, "the value has a tag")
+		return nil, nil, notEditable(key, "the value has a tag (!...); remove the tag, then run again")
 	case holds(g, isAlias):
 		// alias のキーが by や at と同じキーかは決めない。値の範囲も、単独で読み直して確かめられない。
-		return nil, nil, notEditable(key, "the value holds an alias")
+		return nil, nil, notEditable(key, whyAlias)
 	}
 
 	// 複数行のフロー形式もここで断る(collectionSpan は 1 行のフロー形式だけを見つける)。
 	from, to, ok := collectionSpan(d.fm, g, d.indent, d.valueLimit(index))
 	if !ok {
-		return nil, nil, notEditable(key, "the extent of the value cannot be determined")
+		return nil, nil, notEditable(key, whyNoExtent)
 	}
 
 	flow := g.Style&yaml.FlowStyle != 0
@@ -249,16 +249,16 @@ func (d *editor) reviseGenerated(index int, ev event) ([]splice, *yaml.Node, err
 
 		switch {
 		case v.Kind != yaml.ScalarNode:
-			return nil, nil, notEditable(key, f.key+" is a list or a mapping")
+			return nil, nil, notEditable(key+"."+f.key, "the value is a list or a mapping, not a single value; write a single value by hand")
 		case v.Anchor != "":
-			return nil, nil, notEditable(key, f.key+" has an anchor")
+			return nil, nil, notEditable(key+"."+f.key, whyAnchor)
 		case isString(v) && v.Value == f.value:
 			continue
 		}
 
 		s, ok := d.replaceField(v, indent, flow, quoteYAML(f.value))
 		if !ok {
-			return nil, nil, notEditable(key, f.key+" cannot be replaced in place")
+			return nil, nil, notEditable(key+"."+f.key, whyNoExtent)
 		}
 
 		edits = append(edits, s)
@@ -388,7 +388,7 @@ func (e event) notBeforeGenerated(m *yaml.Node) error {
 	}
 
 	if g.Kind != yaml.MappingNode {
-		return fmt.Errorf("generated: %w: not a mapping, so the time cannot be compared with generated.at", ErrInvalidValue)
+		return fmt.Errorf("generated: %w: the value is not a mapping with at, so okf cannot tell whether this check comes after the last change; fix generated by hand", ErrInvalidValue)
 	}
 
 	return e.notBefore(field(g, "at"))
@@ -407,17 +407,23 @@ func (e event) notBeforeOwn(g *yaml.Node) error {
 
 // notBefore は、e の時刻が generated.at の値 n より前でないことを確かめる。比べるのは書く値(秒までの UTC)。
 func (e event) notBefore(n *yaml.Node) error {
+	const want = "a date (2026-09-01) or a date-time (2026-09-01T00:00:00Z)"
+
+	if n == nil {
+		return fmt.Errorf("generated.at: %w: generated has no at, so okf cannot compare the time with the last change; add at by hand, as %s", ErrInvalidValue, want)
+	}
+
 	if !isString(n) {
-		return fmt.Errorf("generated.at: %w: not an RFC 3339 date or date-time", ErrInvalidValue)
+		return fmt.Errorf("generated.at: %w: %q is not %s; fix it by hand", ErrInvalidValue, rawValue(n), want)
 	}
 
 	t, ok := parseTimestamp(n.Value)
 	if !ok {
-		return fmt.Errorf("generated.at: %w: %q is not an RFC 3339 date or date-time", ErrInvalidValue, n.Value)
+		return fmt.Errorf("generated.at: %w: %q is not %s; fix it by hand", ErrInvalidValue, n.Value, want)
 	}
 
 	if e.at.Before(t) {
-		return fmt.Errorf("%w: %s is before %s", ErrBeforeGenerated, e.atText(), n.Value)
+		return fmt.Errorf("%w: %s is earlier than the last change, %s; use a time at or after it", ErrBeforeGenerated, e.atText(), n.Value)
 	}
 
 	return nil
@@ -425,7 +431,16 @@ func (e event) notBefore(n *yaml.Node) error {
 
 // errAliasKey は、トップレベルに alias のキーがあることを表す。そのキーが verified や generated と同じキーかを
 // 決めずに断る。
-var errAliasKey = fmt.Errorf("%w: a top-level key is an alias", ErrNotEditable)
+var errAliasKey = fmt.Errorf("%w: a top-level key is written as an alias (*name), so okf cannot tell which key it is; edit the file by hand", ErrNotEditable)
+
+// 断る理由の文。仕様や YAML を知らない人にも、ファイルの何が妨げで、次に何をすればよいかが分かるように
+// 書く。どれも 1 行で、<キー>: <番兵の文>: の後ろに続く。
+const (
+	whyAlias    = "the value uses an alias (*name) to reuse a value written elsewhere; write the value out here by hand"
+	whyAnchor   = "the value is marked with an anchor (&name), so another place in the file may reuse it; remove the anchor or edit the value by hand"
+	whyNoColon  = `the key is written without ":" and a value; write it as "key: value" by hand`
+	whyNoExtent = "okf cannot tell where the value ends (for example, a [ ] or { } value written over several lines); write it on one line or edit it by hand"
+)
 
 // notEditable は、キー key の値を書き換えられない理由 why を持つ ErrNotEditable を返す。
 func notEditable(key, why string) error {

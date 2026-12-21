@@ -44,11 +44,11 @@ func openFrontmatter(src []byte) (*editor, error) {
 
 	m, diags := parseFrontmatter("", fm)
 	if m == nil {
-		return nil, fmt.Errorf("%w: %s", ErrNotEditable, diags[0].Message)
+		return nil, fmt.Errorf("%w: %s; fix the frontmatter by hand, then run again", ErrNotEditable, diags[0].Message)
 	}
 
 	if m.Style&yaml.FlowStyle != 0 {
-		return nil, fmt.Errorf("%w: the frontmatter is a flow mapping", ErrNotEditable)
+		return nil, fmt.Errorf("%w: the whole frontmatter is written inside { }; rewrite it by hand with one key per line", ErrNotEditable)
 	}
 
 	return &editor{src: src, b: b, fm: fm, m: m, indent: topIndent(fm, m), eol: b.eol(src)}, nil
@@ -66,7 +66,7 @@ func (d *editor) rewrite(key string, index int, want *yaml.Node, edits ...splice
 
 	for _, e := range edits {
 		if e.from < pos || e.to < e.from || e.to > len(d.fm) {
-			return nil, fmt.Errorf("%s: %w: the places to rewrite overlap", key, ErrNotEditable)
+			return nil, fmt.Errorf("%s: %w: okf could not work out separate places to rewrite; nothing was written; edit the value by hand", key, ErrNotEditable)
 		}
 
 		out = append(append(out, d.fm[pos:e.from]...), e.text...)
@@ -78,7 +78,7 @@ func (d *editor) rewrite(key string, index int, want *yaml.Node, edits ...splice
 	out = append(out, d.src[d.b.end:]...)
 
 	if b, ok := findBlock(out); !ok || b.start != d.b.start || b.end != end || !sameExcept(d.m, out[b.start:b.end], index, key, want) {
-		return nil, fmt.Errorf("%s: %w: the value could not be replaced without changing other values", key, ErrNotEditable)
+		return nil, fmt.Errorf("%s: %w: okf could not confirm that only this value would change; nothing was written; edit the value by hand", key, ErrNotEditable)
 	}
 
 	return out, nil
@@ -116,7 +116,7 @@ func keyNode(key string) *yaml.Node {
 // appendKey は、トップレベルにないキー key を、値を text として 1 行足す書き換えを返す(D49)。
 func (d *editor) appendKey(key, text string) (splice, error) {
 	if nonSpecificKey(d.fm, d.m, key) {
-		return splice{}, fmt.Errorf("%s: %w: a key with the non-specific tag ! may be the same key", key, ErrNotEditable)
+		return splice{}, fmt.Errorf("%s: %w: a key written with the tag ! may already be this key; edit the file by hand", key, ErrNotEditable)
 	}
 
 	at := appendAt(d.fm)

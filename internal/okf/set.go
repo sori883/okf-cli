@@ -42,6 +42,18 @@ var structuredKeys = []string{"generated", "verified", "sources", "parameters", 
 // topPathFields はトップレベルのパスフィールド(§6.2)。値は URI 参照でなければならない(D35)。
 var topPathFields = []string{"resource", "superseded_by", "computation"}
 
+// structuredHint は、構造を持つ家族のキー key を okf set が書かない理由と、代わりにすること。
+func structuredHint(key string) string {
+	switch key {
+	case "verified":
+		return "okf set does not write verified; use okf verify"
+	case "generated":
+		return "okf set does not write generated; use okf revise"
+	default:
+		return "okf set writes a single value, and this key holds a list or a mapping; edit the value by hand"
+	}
+}
+
 // checkField は設定するキーと値が規則に合うかを確かめる(D48、設計 2.2)。
 func checkField(key, value string) error {
 	invalid := func(why string) error { return fmt.Errorf("%s: %w: %s", key, ErrInvalidValue, why) }
@@ -50,7 +62,7 @@ func checkField(key, value string) error {
 	case !utf8.ValidString(key) || !utf8.ValidString(value):
 		return fmt.Errorf("%w: not valid UTF-8", ErrInvalidValue)
 	case slices.Contains(structuredKeys, key):
-		return fmt.Errorf("%s: %w: the value is structured", key, ErrNotEditable)
+		return fmt.Errorf("%s: %w: %s", key, ErrNotEditable, structuredHint(key))
 	case key == "type" && value == "":
 		return invalid("the type is empty")
 	case key == "stale_after" && value != "":
@@ -86,16 +98,16 @@ func (d *editor) planEdit(key, value string) (edit, error) {
 
 	switch {
 	case v.Anchor != "":
-		return edit{}, fmt.Errorf("%s: %w: the value has an anchor", key, ErrNotEditable)
+		return edit{}, notEditable(key, whyAnchor)
 	case cur.Kind != yaml.ScalarNode:
-		return edit{}, fmt.Errorf("%s: %w: the value is a list or a mapping", key, ErrNotEditable)
+		return edit{}, notEditable(key, "the value is a list or a mapping, and okf set writes a single value; edit the value by hand")
 	case isString(cur) && cur.Value == value:
 		return edit{none: true}, nil
 	}
 
 	s, ok := replaceScalar(d.fm, d.indent, v, quoteYAML(value))
 	if !ok {
-		return edit{}, fmt.Errorf("%s: %w: the key has no value indicator", key, ErrNotEditable)
+		return edit{}, notEditable(key, whyNoColon)
 	}
 
 	return edit{splice: s, index: i}, nil
