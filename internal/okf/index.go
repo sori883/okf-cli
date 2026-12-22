@@ -8,6 +8,7 @@ import (
 	"path"
 	"slices"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 )
 
@@ -193,8 +194,8 @@ func indexText(s string) string {
 }
 
 // encodeSegment はパスの要素 1 つを相対 URL にする(設計 3.12)。unreserved の文字、!$'*+,;=@、ASCII でない
-// 文字を残し、ほかのバイトを percent-encoding する。16 進は大文字(RFC 3986 2.1)。UTF-8 でないバイトも
-// percent-encoding する。
+// 文字を残し、ほかのバイトを percent-encoding する。16 進は大文字(RFC 3986 2.1)。UTF-8 でないバイトと、
+// ASCII でない制御文字(U+0080〜U+009F。そのまま書くと URI 参照でなくなる。D35)も percent-encoding する。
 func encodeSegment(s string) string {
 	var b strings.Builder
 
@@ -202,10 +203,12 @@ func encodeSegment(s string) string {
 		r, size := utf8.DecodeRuneInString(s[i:])
 
 		switch {
-		case keepInURL(r), r >= utf8.RuneSelf && (r != utf8.RuneError || size != 1):
+		case keepInURL(r), r >= utf8.RuneSelf && (r != utf8.RuneError || size != 1) && !unicode.IsControl(r):
 			b.WriteString(s[i : i+size])
 		default:
-			fmt.Fprintf(&b, "%%%02X", s[i])
+			for _, c := range []byte(s[i : i+size]) {
+				fmt.Fprintf(&b, "%%%02X", c)
+			}
 		}
 
 		i += size

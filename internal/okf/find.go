@@ -58,7 +58,7 @@ var notConceptTexts = map[notConcept]notConceptText{
 	},
 	noType: {
 		warning: "frontmatter has no type",
-		advice:  `the block between the "---" lines at its top has no type; add a line such as type: Metric in an editor, then run again`,
+		advice:  `the block between the "---" lines at its top has no type, or its type is empty; give it one type line, such as type: Metric, in an editor, then run again`,
 	},
 	typeNotString: {
 		warning: "type is not a string",
@@ -69,7 +69,7 @@ var notConceptTexts = map[notConcept]notConceptText{
 func (n notConcept) text() notConceptText { return notConceptTexts[n] }
 
 // NoConceptError は、ID が id の概念がないことを表す。ErrNoConcept を包む。
-// 文は "<ID>: no such concept" で、Reason か Hint があれば ": " を挟んで続く。
+// 文は "<ID>: no such concept" で、Reason と Hint があれば、この順に ": " を挟んで続く。
 type NoConceptError struct {
 	ID string
 	// Reason は、ID が名指すファイルがバンドルにあるのに概念でない理由と、次にすること。ファイルがなければ ""。
@@ -89,7 +89,7 @@ func (e *NoConceptError) Unwrap() error { return ErrNoConcept }
 
 // Find は ID が id の概念を返す。ID は完全一致で探す(ID の規則 D51 はかけない)。
 // なければ *NoConceptError(ErrNoConcept)。id に当たるファイル <id>.md がバンドルにあるのに概念でなければ、
-// その理由を持つ。.md を付けた ID なら、そのファイルが概念でない理由か、付けない ID の概念への案内を持つ。
+// その理由を持つ。.md を付けた ID なら、そのファイルが概念でない理由と、付けない ID の概念への案内を持つ。
 // 見るのは Read が走査したファイルだけで、ファイルシステムは見ない。走査が飛ばすもの(シンボリックリンク、
 // ディレクトリ、. で始まる名前)は、ないものと同じ。
 func (b *Bundle) Find(id string) (*Concept, error) {
@@ -106,7 +106,10 @@ func (b *Bundle) Find(id string) (*Concept, error) {
 		e.Reason = b.whyNot(id + ".md")
 	case suffixed && b.notConcepts[id] != isConcept:
 		e.Reason = b.whyNot(id)
-	case suffixed && b.Concept(named) != nil:
+	}
+
+	// 理由があっても、付けない ID の概念があれば案内する(report.md と、概念でない report.md.md)。
+	if suffixed && b.Concept(named) != nil {
 		e.Hint = `concept IDs are written without ".md"; use ` + named
 	}
 

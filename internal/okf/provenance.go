@@ -451,12 +451,12 @@ func notEditable(key, why string) error {
 // id は Read が見つけた概念の ID と完全一致で探す(なければ ErrNoConcept)。
 // ファイルのバイト列が変わったかを返す。
 func VerifyConcept(root, id string, by Actor, at time.Time) (changed bool, err error) {
-	return editConcept(root, id, func(src []byte) ([]byte, error) { return Verify(src, by, at) })
+	return editConcept(root, id, func(_ *Bundle, _ *Concept, src []byte) ([]byte, error) { return Verify(src, by, at) })
 }
 
 // ReviseConcept は root のバンドルの概念 id に Revise をかけ、ファイルを原子的に書き換える。
 // id は Read が見つけた概念の ID と完全一致で探す(なければ ErrNoConcept)。
 // ファイルのバイト列が変わったかを返す。
 func ReviseConcept(root, id string, by Actor, at time.Time) (changed bool, err error) {
-	return editConcept(root, id, func(src []byte) ([]byte, error) { return Revise(src, by, at) })
+	return editConcept(root, id, func(_ *Bundle, _ *Concept, src []byte) ([]byte, error) { return Revise(src, by, at) })
 }

@@ -103,6 +103,8 @@ OKF v0.3 の仕様(`.docs/okf-v0.3/SPEC.md`)が決めていない場面で、okf
 | D65 | `okf verify` の時刻が `generated.at` より前 | 断る(`ErrBeforeGenerated`)。足しても current にならない事象を書かない。比べるのは書く値(秒までの UTC)。`generated.at` が同じ時刻なら足す。`generated` が欠落なら比べない。`generated` が欠落の形でなく `at` を解釈できないときも、current かを決められないので断る | §5.3 | 6 |
 | D66 | `okf revise` の時刻が今の `generated.at` より前 | 断る(`ErrBeforeGenerated`)。時刻を戻すと、current でなかった検証が current に戻るため。比べるのは書く値(秒までの UTC) | §5.2、§5.3 | 6 |
 | D67 | `okf revise` と `verified` | 消さない。前の事象は `generated.at` より前になるので、ティアの計算から外れる。次の `okf verify` が置き換える | §5.3(earlier events stay in the file as history) | 6 |
+| D68 | `okf deprecate` の置き換え先 | 置き換え先は概念の ID で受け、ルートからのパス(先頭の `/`、ID の要素ごとの percent-encoding、`.md`)で書く。`status` と `superseded_by` は 1 回の書き込みで書き、どちらかを書けなければどちらも書かない。書き方は `okf set` と同じで、今の値が同じ文字列なら書き直さない(D47、D49)。存在しない先と概念でない先(`.md` を付けた ID を含む)は `ErrNoConcept`、自分自身と循環は `ErrInvalidValue`。循環は、実効の置き換え先(渡した ID、省いたときは今の `superseded_by` が指す概念)から、`status` を見ずに `superseded_by` をたどり、自分に戻るか同じ概念に 2 度当たれば断る。概念を指さない `superseded_by` に当たればそこで止める。D45 と違って `status` を見ないのは、今は deprecated でない先も、後で deprecated にすると循環になるため。`--superseded-by` を省けば今の `superseded_by` は残す(概念を指さない値もそのまま)。空の `--superseded-by` は断る(`ErrInvalidValue`) | §5.4、§6 | 7 |
+| D69 | `okf deprecate` と来歴 | `generated` と `verified` を変えない。引退は内容の変更ではないので、信頼のティアも変わらない | §5.2、§5.4 | 7 |
 
 ## 4.8 CLI
 

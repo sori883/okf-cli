@@ -1,0 +1,4 @@
+deprecate
+metrics/old-margin
+--format
+json
