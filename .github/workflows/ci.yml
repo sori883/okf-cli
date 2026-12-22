@@ -86,3 +86,21 @@ jobs:
         env:
           BASE_REF: ${{ github.base_ref }}
         run: scripts/check-frozen.sh "origin/$BASE_REF"
+
+  plugin:
+    # プラグインの定義とスキルを、Claude Code 自身の検証にかける。
+    name: Plugin
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Validate the marketplace and the plugin
+        run: |
+          npx --yes @anthropic-ai/claude-code@2.1.318 plugin validate --strict .
+          npx --yes @anthropic-ai/claude-code@2.1.318 plugin validate --strict plugins/okf
+
+      # 公式の検証は、source の先にプラグインがないことと、名前の不一致を見逃す。
+      - name: Check that the marketplace points at the plugin
+        run: |
+          test "$(jq -r '.plugins[] | "\(.name) \(.source)"' .claude-plugin/marketplace.json)" = "okf ./plugins/okf"
+          test "$(jq -r .name plugins/okf/.claude-plugin/plugin.json)" = okf
