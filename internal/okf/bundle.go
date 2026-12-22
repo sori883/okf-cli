@@ -35,7 +35,7 @@ func Read(root string) (*Bundle, error) {
 
 	fsys := r.FS()
 	t, failed := scan(fsys)
-	b := &Bundle{Root: dir}
+	b := &Bundle{Root: dir, notConcepts: map[string]notConcept{}}
 
 	for _, p := range t.files {
 		// 資産は読まない(§3.2 規則 3)。
@@ -173,7 +173,8 @@ func fileError(p string, err error) FileError {
 }
 
 // addMarkdown は .md のファイル 1 つを調べ、概念(§3.2 規則 1)ならそれを返す。概念でなければ、その理由を
-// not-a-concept の警告にする。予約ファイル(§3.1)と、frontmatter に違反のあるファイルには出さない(設計 2.3)。
+// 覚え(D73)、not-a-concept の警告にする。予約ファイル(§3.1)と、frontmatter に違反のあるファイルには
+// 警告を出さない(設計 2.3)。
 func (b *Bundle) addMarkdown(p string, src []byte) *Concept {
 	var m *yaml.Node
 
@@ -190,12 +191,23 @@ func (b *Bundle) addMarkdown(p string, src []byte) *Concept {
 		b.Diagnostics = append(b.Diagnostics, logViolations(p, body, first)...)
 	}
 
-	if name == "index.md" || name == "log.md" || ok && m == nil {
-		return nil
+	var why notConcept
+
+	switch {
+	case name == "index.md" || name == "log.md":
+		why = reservedFile
+	case ok && m == nil:
+		why = badFrontmatter
+	default:
+		why = whyNotConcept(src, m)
 	}
 
-	if why := whyNotConcept(src, m); why != "" {
-		b.Diagnostics = append(b.Diagnostics, Diagnostic{Path: p, Code: CodeNotAConcept, Message: why})
+	if why != isConcept {
+		b.notConcepts[p] = why
+
+		if msg := why.text().warning; msg != "" {
+			b.Diagnostics = append(b.Diagnostics, Diagnostic{Path: p, Code: CodeNotAConcept, Message: msg})
+		}
 
 		return nil
 	}
@@ -208,28 +220,28 @@ func (b *Bundle) reader(p string, fm []byte) *reader {
 	return &reader{path: p, lines: newLineMap(fm), diags: &b.Diagnostics}
 }
 
-// whyNotConcept は、予約ファイルでなく frontmatter に違反のない .md が概念でない理由(設計 2.3 の
-// not-a-concept の文)を返す。m は frontmatter のマッピングで、frontmatter のブロックがなければ nil。概念なら ""。
-func whyNotConcept(src []byte, m *yaml.Node) string {
+// whyNotConcept は、予約ファイルでなく frontmatter に違反のない .md が概念でない理由を返す。m は frontmatter の
+// マッピングで、frontmatter のブロックがなければ nil。概念なら isConcept。
+func whyNotConcept(src []byte, m *yaml.Node) notConcept {
 	switch {
 	case bytes.HasPrefix(src, []byte("\uFEFF")):
-		return "file starts with a byte order mark" // D06
+		return byteOrderMark // D06
 	case !utf8.Valid(src):
-		return "file is not valid UTF-8" // D07。frontmatter の不正なバイトは違反なので、ここに来るのは本文だけ
+		return notUTF8 // D07。frontmatter の不正なバイトは違反なので、ここに来るのは本文だけ
 	case m == nil && opensFrontmatter(src):
-		return "frontmatter has no closing --- line" // D08
+		return unclosedFrontmatter // D08
 	case m == nil:
-		return "no frontmatter"
+		return noFrontmatter
 	}
 
 	switch typ := field(m, "type"); {
 	case typ == nil:
-		return "frontmatter has no type"
+		return noType
 	case typ.Kind != yaml.ScalarNode:
-		return "type is not a string" // D14
+		return typeNotString // D14
 	}
 
-	return ""
+	return isConcept
 }
 
 // addFrontmatter は frontmatter が YAML のマッピングか(§11.1 規則 1)と、予約ファイルが
@@ -270,6 +282,8 @@ type Bundle struct {
 	Concepts    []*Concept   // ID の昇順
 	Edges       []Edge       // §6.4 の辺。From、To、Via の昇順。重複なし
 	Diagnostics []Diagnostic // Path、Line、Code、Message の昇順
+
+	notConcepts map[string]notConcept // 概念でない .md のファイルのパスから、その理由(D73)
 }
 
 // Concept は ID が id の概念を返す。なければ nil。
