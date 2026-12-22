@@ -105,9 +105,9 @@ func (d *editor) planEdit(key, value string) (edit, error) {
 		return edit{none: true}, nil
 	}
 
-	s, ok := replaceScalar(d.fm, d.indent, v, quoteYAML(value))
-	if !ok {
-		return edit{}, notEditable(key, whyNoColon)
+	s, why := replaceScalar(d.fm, d.indent, v, quoteYAML(value))
+	if why != "" {
+		return edit{}, notEditable(key, why)
 	}
 
 	return edit{splice: s, index: i}, nil

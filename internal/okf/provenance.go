@@ -256,9 +256,9 @@ func (d *editor) reviseGenerated(index int, ev event) ([]splice, *yaml.Node, err
 			continue
 		}
 
-		s, ok := d.replaceField(v, indent, flow, quoteYAML(f.value))
-		if !ok {
-			return nil, nil, notEditable(key+"."+f.key, whyNoExtent)
+		s, why := d.replaceField(v, indent, flow, quoteYAML(f.value))
+		if why != "" {
+			return nil, nil, notEditable(key+"."+f.key, why)
 		}
 
 		edits = append(edits, s)
@@ -285,14 +285,15 @@ func (d *editor) reviseGenerated(index int, ev event) ([]splice, *yaml.Node, err
 
 // replaceField は、generated のマッピングの値であるスカラー v を、1 行の値 text に置き換える書き換えを返す。
 // indent はブロックのマッピングの字下げ。flow は 1 行のフロー形式のマッピング。
-func (d *editor) replaceField(v *yaml.Node, indent int, flow bool, text string) (splice, bool) {
+// 書き換えられなければ、理由の文を返す(空なら書き換えられる)。
+func (d *editor) replaceField(v *yaml.Node, indent int, flow bool, text string) (splice, string) {
 	if !flow {
 		return replaceScalar(d.fm, indent, v, text)
 	}
 
 	// フロー形式の中の、タグの付いた値と何も書いていない値は、範囲を決めずに断る。
 	if v.Style&yaml.TaggedStyle != 0 || v.Style == 0 && v.Value == "" {
-		return splice{}, false
+		return splice{}, whyNoExtent
 	}
 
 	c := at(d.fm, v.Line, v.Column)
@@ -302,10 +303,10 @@ func (d *editor) replaceField(v *yaml.Node, indent int, flow bool, text string) 
 	// 範囲だけをフロー形式の中で単独で読み直し、v と同じ値で、コメントを含まないことを確かめる。
 	doc := parseDocument(slices.Concat([]byte("["), d.fm[from:to], []byte("]")))
 	if doc == nil || len(doc.Content[0].Content) != 1 || !sameNode(v, doc.Content[0].Content[0]) || holds(doc, hasComment) {
-		return splice{}, false
+		return splice{}, whyNoExtent
 	}
 
-	return splice{from: from, to: to, text: text}, true
+	return splice{from: from, to: to, text: text}, ""
 }
 
 // event は書く来歴の 1 組。verified の事象と、generated の by と at。
@@ -439,6 +440,7 @@ const (
 	whyAlias    = "the value uses an alias (*name) to reuse a value written elsewhere; write the value out here by hand"
 	whyAnchor   = "the value is marked with an anchor (&name), so another place in the file may reuse it; remove the anchor or edit the value by hand"
 	whyNoColon  = `the key is written without ":" and a value; write it as "key: value" by hand`
+	whyNoEnd    = "okf cannot tell where the value ends; rewrite the value on one line by hand, then run again"
 	whyNoExtent = "okf cannot tell where the value ends (for example, a [ ] or { } value written over several lines); write it on one line or edit it by hand"
 )
 
