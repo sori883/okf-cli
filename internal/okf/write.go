@@ -43,7 +43,7 @@ func writeFile(r *os.Root, name string, data []byte, create bool) error {
 	case err != nil:
 		return pathError(name, err)
 	case !fi.Mode().IsRegular():
-		return fmt.Errorf("%s: not a regular file", name)
+		return notRegular(name, fi.Mode())
 	}
 
 	return replaceFile(r, name, data, fi.Mode().Perm())
@@ -123,7 +123,7 @@ func readRegular(r *os.Root, name string) (data []byte, exists bool, err error) 
 	case err != nil:
 		return nil, false, pathError(name, err)
 	case !fi.Mode().IsRegular():
-		return nil, false, fmt.Errorf("%s: not a regular file", name)
+		return nil, false, notRegular(name, fi.Mode())
 	}
 
 	if err := checkEntryName(r, name); err != nil {
@@ -155,9 +155,23 @@ func checkEntryName(r *os.Root, name string) error {
 
 	for _, e := range entries {
 		if strings.EqualFold(e.Name(), base) {
-			return fmt.Errorf("%s: the file system gives this name to %s", name, path.Join(dir, e.Name()))
+			return fmt.Errorf("%s: the file system gives this name to %s, whose letter case differs, and okf matches names letter by letter; rename %s, or use its exact name", name, path.Join(dir, e.Name()), path.Join(dir, e.Name()))
 		}
 	}
 
-	return fmt.Errorf("%s: the file system gives this name to another file", name)
+	return fmt.Errorf("%s: the file system gives this name to another file, whose name is written differently; check the name in a file manager, then run again", name)
+}
+
+// notRegular は、name が通常のファイルでないこと(D01)を、何であるかと次にすることを添えて言う。
+func notRegular(name string, mode fs.FileMode) error {
+	what := "a special file, not an ordinary file"
+
+	switch {
+	case mode&fs.ModeSymlink != 0:
+		what = "a symbolic link, which okf does not follow or replace"
+	case mode.IsDir():
+		what = "a directory, not a file"
+	}
+
+	return fmt.Errorf("%s: not a regular file: it is %s; move it away or replace it with an ordinary file, then run again", name, what)
 }

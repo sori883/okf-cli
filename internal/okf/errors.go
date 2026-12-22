@@ -57,4 +57,7 @@ var (
 	ErrInvalidValue = errors.New("invalid value")
 	// ErrBeforeGenerated は、書く時刻が今の generated.at より前であることを表す(決定 D65、D66)。
 	ErrBeforeGenerated = errors.New("time is before generated.at")
+	// ErrLogNotEditable は、ほかのバイトや日付の順を崩さずにはエントリを足せない形の log.md であることを
+	// 表す(決定 D70、D71)。
+	ErrLogNotEditable = errors.New("log cannot be edited in place")
 )
