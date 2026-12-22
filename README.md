@@ -7,7 +7,7 @@ okf は、[Open Knowledge Format (OKF) v0.3](.docs/okf-v0.3/SPEC.md) のバン�
 Go 1.27 以降があれば、`go install` で入ります。
 
 ```sh
-go install github.com/sori883/okf-cli/cmd/okf@v0.1.0
+go install github.com/sori883/okf-cli/cmd/okf@latest
 ```
 
 ビルド済みのバイナリは [GitHub Releases](https://github.com/sori883/okf-cli/releases) にあります。Linux、macOS、Windows のそれぞれに amd64 と arm64 があります。アーカイブの名前は `okf_<版>_<OS>_<アーキテクチャ>.tar.gz` で、Windows だけ `.zip` です。同じページの `checksums.txt` で中身を確かめます。
@@ -16,7 +16,7 @@ go install github.com/sori883/okf-cli/cmd/okf@v0.1.0
 shasum -a 256 -c checksums.txt --ignore-missing
 ```
 
-`okf version` は入れた版を出します。リリースのバイナリと `go install ...@v0.1.0` はどちらも `okf v0.1.0` です。
+`okf version` は入れた版を出します。リリースのバイナリと `go install` は、同じ版ならどちらも同じ版(例: `okf v0.1.0-local`)を出します。
 
 ### シェルの補完
 
@@ -35,6 +35,17 @@ okf completion fish > ~/.config/fish/completions/okf.fish
 # PowerShell
 okf completion powershell | Out-String | Invoke-Expression
 ```
+
+## AI エージェントから使う
+
+Claude Code のプラグインとして入れると、「文書を保存して」「あのメモを探して」「資料を読んで」「直して」といった依頼から、エージェントが `okf` で文書を扱えます。
+
+```
+/plugin marketplace add sori883/okf-cli
+/plugin install okf@okf-cli
+```
+
+プラグインには `setup` と `knowledge` の 2 つのスキルが含まれます。入れた後に `/okf:setup` を 1 回打つと `okf` が入ります(Go が必要です)。`setup` は利用者が打ったときだけ動き、ふだんは `knowledge` が文書の依頼で自動で動きます。
 
 ## 使ってみる
 
@@ -62,7 +73,7 @@ $ okf index --check
 $
 ```
 
-書くコマンド(`init`、`new`、`set`、`index`)は、変わったファイルのパスを 1 行に 1 つ出します。何も変わらなければ、テキストでは何も出さず、JSON では `{"changed": []}` を出します。この時点の `metrics/revenue.md` は次のとおりです。
+書くコマンド(`init`、`new`、`set`、`revise`、`verify`、`deprecate`、`log`、`index`)は、変わったファイルのパスを 1 行に 1 つ出します。何も変わらなければ、テキストでは何も出さず、JSON では `{"changed": []}` を出します。この時点の `metrics/revenue.md` は次のとおりです。
 
 ```
 ---
@@ -89,9 +100,13 @@ description: "Recognized revenue for a fiscal year."
 | `okf list` | `--type T`、`--tag T`、`--status S`、`--tier T`、`--stale`、`--current` | 概念を 1 行に 1 つ出す | 0、2 |
 | `okf show <id>` | `--computation` | 概念を 1 つ詳しく出す。`--computation` は Attested Computation の契約と computation を出す | 0、2 |
 | `okf graph` | | バンドルグラフ(§6.4)の辺を出す | 0、2 |
-| `okf init [dir]` | | ディレクトリをバンドルルートにする。`okf_version: "0.3"` を持つ `index.md` を作るか、足す | 0、2 |
+| `okf init [dir]` | `--timezone ZONE` | ディレクトリをバンドルルートにする。`okf_version: "0.3"` を持つ `index.md` を作るか、足す。`--timezone` は `log.md` の日付に使う IANA のタイムゾーンを書く | 0、2 |
 | `okf new <id>` | `--type T`(必須)、`--by ACTOR` | 概念のファイル `<id>.md` を作る。`--by` があれば `generated` を書く | 0、2 |
 | `okf set <id> <key> <value>` | | 概念の frontmatter のトップレベルのキーに文字列を設定する。ほかの行は 1 バイトも変えない | 0、2 |
+| `okf revise <id>` | `--by ACTOR`(必須) | 意味の変わる変更を記録する。`generated` を書き直す | 0、2 |
+| `okf verify <id>` | `--by ACTOR`(必須) | 確認したことを記録する。`verified` を書く。前の記録は置き換える | 0、2 |
+| `okf deprecate <id>` | `--superseded-by ID` | 概念を廃止する。`status` を `deprecated` にし、`--superseded-by` があれば置き換え先を書く | 0、2 |
+| `okf log <message>` | `--kind WORD`、`--dir DIR` | `log.md` の今日の節に 1 行足す | 0、2 |
 | `okf index` | `--check` | `index.md` を作り直す。`--check` は何も書かず、変わるファイルを出す | 0。1: `--check` で変わるファイルがある。2 |
 | `okf version` | | 版を出す | 0、2 |
 | `okf completion <shell>` | `bash`、`zsh`、`fish`、`powershell` | 補完のスクリプトを出す | 0、2 |
@@ -105,7 +120,7 @@ description: "Recognized revenue for a fiscal year."
 | フラグ | 値 | 既定 |
 | :-- | :-- | :-- |
 | `--root DIR` | バンドルルート | 今のディレクトリから上へたどり、frontmatter のある `index.md` を持つ最も近いディレクトリ。なければ今のディレクトリ |
-| `--format F` | `text`、`json`。`graph` だけは `dot`、`mermaid` も受ける。`completion` は値に関係なくスクリプトを出す | `text` |
+| `--format F` | `text`、`json`。`graph` だけは `dot`、`mermaid` も受ける。`completion` はどちらでもスクリプトを出す | `text` |
 | `--now T` | RFC 3339 の日時(`2026-09-01T00:00:00Z`)か日付(`2026-09-01`) | システムの時計 |
 
 `check [dir]` と `init [dir]` の `dir` はルートそのもので、上へたどりません。`init` は `dir` も `--root` もなければ今のディレクトリをルートにし、このときも上へたどりません。`dir` と `--root` を両方渡すと終了コード 2 です。
@@ -161,7 +176,7 @@ $ okf list --format json
 
 ## `--now`
 
-`--now` は、鮮度の判定と `okf new --by` の `generated.at` に使う現在時刻です。省くとシステムの時計を使います。同じバンドルと同じ `--now` なら、出力はいつ流しても同じです。
+`--now` は、鮮度の判定、`okf new --by` と `okf revise` の `generated.at`、`okf verify` の `verified.at`、`okf log` の日付に使う現在時刻です。省くとシステムの時計を使います。同じバンドルと同じ `--now` なら、出力はいつ流しても同じです。
 
 ```console
 $ okf set metrics/revenue stale_after 2026-12-31
@@ -191,7 +206,7 @@ go test ./internal/okf -run TestOKFConformance -v
 テストは実装より先に書き、ステップごとに `tests-N` のタグを打ちます。いったん入ったテストは変えません。`*_test.go` と `testdata/` は足すことだけができ、変更、削除、改名はできません。`okfconformance/`、`.docs/okf-v0.3/`、`internal/refimpl/` は一切変えません。`scripts/check-frozen.sh <base-ref>` がこの規則を確かめます。作業ツリーの未コミットの変更も見ます。CI はプルリクエストごとに base に対して流します。
 
 ```sh
-scripts/check-frozen.sh tests-5
+scripts/check-frozen.sh origin/main
 ```
 
 CI は、ほかに `go vet`、`go test -race`、golangci-lint、govulncheck、`goreleaser check` を流します。
@@ -201,7 +216,7 @@ CI は、ほかに `go vet`、`go test -race`、golangci-lint、govulncheck、`g
 - frontmatter を読む `yaml.v3` は、一部の入力を YAML 1.1 の規則で読みます。`%YAML 1.2` の指示を断り、キーに付いた `!` のタグを無視し、NEL、LS、PS を改行として扱います。そうした frontmatter は違反と判定されることがあります。
 - Markdown の入れ子が極端に深いファイル(数十 MB)は、goldmark の中でスタックを使い切ることがあります。ファイルの大きさと深さに上限はありません。
 - URI 参照として正しいかは、文字の規則(決定 D35)で判定します。RFC 3986 の全体ではありません。
-- v0.1.0 には次のものがありません。`verify`、`deprecate`、`log` のコマンド。executor と attester の実行。v0.2 以前の互換の読み方。
+- 次のものはありません。executor と attester の実行。v0.2 以前の互換の読み方。
 
 ## 文書
 
@@ -210,3 +225,7 @@ CI は、ほかに `go vet`、`go test -race`、golangci-lint、govulncheck、`g
 - [`.docs/okf-cli-plan.html`](.docs/okf-cli-plan.html): 何を作り、何を作らないかの計画。
 - [`.docs/okf-v0.3/SPEC.md`](.docs/okf-v0.3/SPEC.md): OKF v0.3 の仕様。
 - [`okfconformance/README.md`](okfconformance/README.md): 適合スイートの使い方と、層ごとの対象。
+
+## ライセンス
+
+[MIT](LICENSE) です。ただし、`.docs/okf-v0.3/` と、その仕様書の付録 A を写した `okfconformance/testdata/bundles/appendix-a/` の 4 つのファイルは [Apache License 2.0](.docs/okf-v0.3/LICENSE.md)、`.claude/skills/` の Go のスキルは [samber/cc-skills-golang の MIT](.claude/skills/LICENSE.cc-skills-golang) に従います。`internal/okf/zoneinfo.zip` は Go に付属する IANA のタイムゾーンのデータの写しで、元のデータはパブリックドメインです。
