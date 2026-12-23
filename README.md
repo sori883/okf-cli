@@ -4,7 +4,7 @@ okf は、[Open Knowledge Format (OKF) v0.3](.docs/okf-v0.3/SPEC.md) のバン�
 
 ## インストール
 
-Go 1.27 以降があれば、`go install` で入ります。
+Go 1.27 以降があれば、`go install` で入ります。Go 1.21 以降なら、足りない版は Go が自動で取得します。
 
 ```sh
 go install github.com/sori883/okf-cli/cmd/okf@latest
@@ -50,11 +50,11 @@ Claude Code のプラグインとして入れると、エージェントが `okf
 | :-- | :-- | :-- |
 | `okf-knowledge` | 仕事が終わった後も参照する文書(議事録、決定、手順など)を保存する、探す、直す | 「文書を保存して」「あのメモを探して」といった依頼で自動 |
 | `okf-ticket` | 終わりのある仕事をチケットとして残す、選ぶ、閉じる | `/okf-ticket:ticket` と打ったとき。`/okf-ticket:ticket 次は何をやればいい？` のように、続けて頼みたいことを書きます |
-| `okf` | `okf` コマンドを入れる `/okf:setup` と、上の 2 つに共通の決まり | `okf-knowledge` か `okf-ticket` を入れると、一緒に入ります |
+| `okf` | `okf` コマンドを入れる `/okf:setup` と、上の 2 つに共通の決まり。`okf-knowledge` か `okf-ticket` を入れると、一緒に入ります | `/okf:setup` と打ったとき。共通の決まりは、上の 2 つが読み込みます |
 
 入れた後に `/okf:setup` を 1 回打つと、`okf` コマンドが入ります(Go が必要です)。プラグインの動作は Claude Code 2.1.318 で確かめています。
 
-チケットの実体は `type: Ticket` の Markdown で、目的、依存、終了条件は本文に書きます。`okf` にチケット専用のコマンドや frontmatter のキーはなく、`okf list --type Ticket --status stable --status draft` で閉じていないチケットを見られます。`okf-knowledge` と `okf-ticket` の両方を入れると、チケットの作業から生まれた文書へのリンクが、そのチケットに付きます。
+チケットの実体は `type: Ticket` の Markdown で、目的、依存、終了条件は本文に書きます。`okf` にチケット専用のコマンドや frontmatter のキーはなく、`okf list --type Ticket --status stable --status draft` で閉じていないチケットを見られます(`status` を書いていないものは `stable` として出ます)。`okf-knowledge` と `okf-ticket` の両方を入れると、チケットの作業から生まれた文書へのリンクが、そのチケットに付きます。
 
 プラグインの版 0.1.0 では、`okf` に `knowledge` が入っていました。0.2.0 に上げた後も文書を扱うには、`okf-knowledge` を入れてください。スキルの名前は `/okf:knowledge` から `/okf-knowledge:knowledge` に変わるので、許可の設定に古い名前を書いている場合は直してください。
 

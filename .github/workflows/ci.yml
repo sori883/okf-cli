@@ -112,5 +112,6 @@ jobs:
           # README の導入手順は、マーケットプレイスの名前と、okf が一緒に入ることを前提にしている。
           jq -e '.name == "okf-cli"' .claude-plugin/marketplace.json
           for name in okf-knowledge okf-ticket; do
-            jq -e '[.dependencies[]?.name] == ["okf"]' "plugins/$name/.claude-plugin/plugin.json"
+            jq -e '[.dependencies[]? | .name, (.version | type)] == ["okf", "string"]' "plugins/$name/.claude-plugin/plugin.json"
           done
+          jq -e 'has("dependencies") | not' plugins/okf/.claude-plugin/plugin.json

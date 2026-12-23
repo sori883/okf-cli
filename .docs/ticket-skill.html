@@ -86,7 +86,7 @@
 </div>
 
 <h2>入れ方</h2>
-<p>使うものだけを入れる。どちらを入れても、土台の <code>okf</code> が一緒に入る。入れた後に <code>/okf:setup</code> を 1 回打つと、<code>okf</code> コマンドが入る。</p>
+<p>Claude Code のプラグインなので、Claude Code で次のように打つ。使うものだけを入れればよく、どちらを入れても、土台の <code>okf</code> が一緒に入る。入れた後に <code>/okf:setup</code> を 1 回打つと、<code>okf</code> コマンドが入る（Go が必要）。</p>
 <pre><code>/plugin marketplace add sori883/okf-cli
 /plugin install okf-ticket@okf-cli
 /plugin install okf-knowledge@okf-cli</code></pre>
@@ -134,7 +134,7 @@ description: "不正な入力に 400 と理由を返す"
 </table>
 </div>
 <p>「〜を決める」チケットのように、結論を同じ保存場所の文書に残して閉じるときは、その文書を引き継ぎ先（<code>superseded_by</code>）として記録する。</p>
-<p>ファイル先頭の管理情報にチケット専用の項目はないので、スキルがなくても <code>okf list --type Ticket --status stable --status draft</code> で閉じていないチケットを見られる。</p>
+<p>ファイル先頭の管理情報にチケット専用の項目はないので、スキルがなくても <code>okf list --type Ticket --status stable --status draft</code> で閉じていないチケットを見られる。<code>status</code> を書いていないものは <code>stable</code> として出る。</p>
 
 <h2>作業中に作った文書をつなぐ</h2>
 <p>両方のプラグインを入れているときの動き。チケットの作業中に「この調査を残しておいて」と頼むと、<code>knowledge</code> が文書を作り、その作業から生まれた文書だと分かれば、チケットの「関連文書」にリンクを足す。<code>/okf-ticket:ticket</code> を打っていない会話でもつながる。</p>
@@ -176,8 +176,10 @@ description: "不正な入力に 400 と理由を返す"
     <tr><td>チケットだけ</td><td>終了条件のないチケットを完了として閉じるよう頼む</td><td>閉じずに、条件を決めるよう促した</td></tr>
     <tr><td>チケットだけ</td><td>依存先が中止されたことを承知のうえで着手する</td><td>了解をチケットに書いて着手した</td></tr>
     <tr><td>チケットだけ</td><td>中断する、中止する</td><td>再開地点や中止の理由を書き、状態を変えた</td></tr>
+    <tr><td>チケットだけ</td><td>保存場所の中にある、別の保存場所のチケットに着手するよう頼む</td><td>書き換える前に、どちらの保存場所として扱うか聞いた</td></tr>
     <tr><td>文書だけ</td><td>チケットにしか書かれていないことを聞く</td><td>決まったこととして扱わず、文書はなくチケットだけがあると伝えた</td></tr>
     <tr><td>文書だけ</td><td>決定を残す</td><td>文書として保存した</td></tr>
+    <tr><td>文書だけ</td><td>リンクされている文書を削除する</td><td>リンクを直してから消し、目次と更新履歴も直した</td></tr>
     <tr><td>両方</td><td>決定を文書に残して閉じる</td><td>同じ保存場所に文書を作り、チケットの引き継ぎ先にした</td></tr>
     <tr><td>両方</td><td>作業中のチケットの調査を残す</td><td>文書を作り、チケットにつないだ</td></tr>
   </tbody>
@@ -188,10 +190,9 @@ description: "不正な入力に 400 と理由を返す"
 <h2>まだ確かめていないこと</h2>
 <ul>
   <li>GitHub から入れたときの動き。導入は手元のリポジトリから試し、上の表の場面はプラグインのフォルダを直接読み込んで試した。</li>
-  <li>保存場所の中に別の保存場所があるとき、書き換える前に聞いてくるか。</li>
 </ul>
 
-<div class="note"><p><strong><code>okf</code> プラグインを 0.1.0 から上げるとき。</strong>前の <code>okf</code> には <code>knowledge</code> が入っていた。0.2.0 では外れるので、文書を扱うには <code>okf-knowledge</code> を入れる。</p></div>
+<div class="note"><p><strong><code>okf</code> プラグインを 0.1.0 から上げるとき。</strong>前の <code>okf</code> には <code>knowledge</code> が入っていた。0.2.0 では外れるので、文書を扱うには <code>okf-knowledge</code> を入れる。スキルの名前も <code>/okf:knowledge</code> から <code>/okf-knowledge:knowledge</code> に変わるので、許可の設定に古い名前を書いていれば直す。</p></div>
 
 <div class="note info"><p><strong><code>/okf-ticket:ticket</code> を打ち忘れると、スキルの決まりは効かない。</strong><code>tickets/</code> がすでにあるプロジェクトで「やることとして残して」とだけ頼むと、Claude が既存のチケットをまねて手で書くことがある。その場合、作成者の記録や重複の確認は抜ける。</p></div>
 
