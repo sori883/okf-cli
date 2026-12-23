@@ -38,14 +38,25 @@ okf completion powershell | Out-String | Invoke-Expression
 
 ## AI エージェントから使う
 
-Claude Code のプラグインとして入れると、「文書を保存して」「あのメモを探して」「資料を読んで」「直して」といった依頼から、エージェントが `okf` で文書を扱えます。
+Claude Code のプラグインとして入れると、エージェントが `okf` で文書やチケットを扱えます。文書とチケットは別のプラグインなので、使うものだけを入れます。
 
 ```
 /plugin marketplace add sori883/okf-cli
-/plugin install okf@okf-cli
+/plugin install okf-knowledge@okf-cli
+/plugin install okf-ticket@okf-cli
 ```
 
-プラグインには `setup` と `knowledge` の 2 つのスキルが含まれます。入れた後に `/okf:setup` を 1 回打つと `okf` が入ります(Go が必要です)。`setup` は利用者が打ったときだけ動き、ふだんは `knowledge` が文書の依頼で自動で動きます。
+| プラグイン | すること | 動くとき |
+| :-- | :-- | :-- |
+| `okf-knowledge` | 終わった後も参照する文書(議事録、決定、手順など)を保存する、探す、直す | 「文書を保存して」「あのメモを探して」といった依頼で自動 |
+| `okf-ticket` | 終わりのある仕事をチケットとして残す、選ぶ、閉じる | `/okf-ticket:ticket` と打ったとき。`/okf-ticket:ticket 次は何をやればいい？` のように、続けて頼みたいことを書きます |
+| `okf` | `okf` コマンドを入れる `/okf:setup` と、上の 2 つに共通の決まり | どちらかを入れると一緒に入ります |
+
+入れた後に `/okf:setup` を 1 回打つと、`okf` コマンドが入ります(Go が必要です)。プラグインの動作は Claude Code 2.1.318 で確かめています。
+
+チケットの実体は `type: Ticket` の Markdown で、目的、依存、終了条件は本文に書きます。専用のコマンドやキーはなく、`okf list --type Ticket --status stable --status draft` で閉じていないチケットを見られます。両方を入れると、作業中に作った文書がチケットにつながります。
+
+プラグインの版 0.1.0 では、`okf` に `knowledge` が入っていました。0.2.0 に上げた後も文書を扱うには、`okf-knowledge` を入れてください。スキルの名前は `/okf:knowledge` から `/okf-knowledge:knowledge` に変わるので、許可の設定に古い名前を書いている場合は直してください。
 
 ## 使ってみる
 

@@ -1,6 +1,6 @@
 ---
 name: setup
-description: "文書管理に使う okf コマンドを go install で導入し、PATH と動作を確認する。"
+description: "文書とチケットの管理に使う okf コマンドを go install で導入し、PATH と動作を確認する。"
 disable-model-invocation: true
 ---
 
@@ -49,7 +49,7 @@ go install github.com/sori883/okf-cli/cmd/okf@latest
 
 ### 6. 結果を伝える
 
-版と置き場所を短く伝える。保存場所は作らない（`knowledge` が最初の保存のときに聞く）。
+版と置き場所を短く伝える。保存場所は作らない（文書やチケットを最初に保存するときに聞く）。
 
-- `PATH` の `okf` が置き場所を指しているとき: 「文書を保存して」のように頼めば使えると伝える。
-- 指していないとき（書き足しを断られたときも）: 導入は済んだが、`PATH` を直して Claude Code を開き直すまで文書の保存などは使えないと伝える。
+- `PATH` の `okf` が置き場所を指しているとき: 入っているプラグインに応じて、`okf-knowledge` なら「文書を保存して」のように頼む、`okf-ticket` なら `/okf-ticket:ticket` と打てば使えると伝える。どちらも入っていなければ、使いたい方を入れるよう案内する。
+- 指していないとき（書き足しを断られたときも）: 導入は済んだが、`PATH` を直して Claude Code を開き直すまで文書やチケットは扱えないと伝える。

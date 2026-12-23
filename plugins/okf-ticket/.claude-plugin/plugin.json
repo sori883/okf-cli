@@ -1,0 +1,17 @@
+{
+  "name": "okf-ticket",
+  "version": "0.1.0",
+  "description": "終わりのある仕事をチケットとして okf で残し、一覧、着手、中断、完了、開き直しを行うスキル",
+  "author": {
+    "name": "sori883"
+  },
+  "repository": "https://github.com/sori883/okf-cli",
+  "homepage": "https://github.com/sori883/okf-cli",
+  "license": "MIT",
+  "dependencies": [
+    {
+      "name": "okf",
+      "version": ">=0.2.0"
+    }
+  ]
+}

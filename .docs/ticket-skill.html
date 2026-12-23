@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>チケットのプラグイン</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@700&family=M+PLUS+Rounded+1c:wght@400;500;700&display=swap">
+<style>
+  :root {
+    --background: #faf8f2; --foreground: #39384e; --foreground-secondary: #6d697c;
+    --surface: #fffdf8; --border: #d8d1d9; --accent: #b34350; --coral: #ef827f;
+    --lavender: #e6e0f0; --pink: #f8dfe3; --mint: #e0ece6; --blue: #e1edf2;
+  }
+  * { box-sizing: border-box; }
+  html { color-scheme: light; }
+  body {
+    margin: 0; background: var(--background); color: var(--foreground);
+    font-family: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", sans-serif;
+    line-height: 1.8; -webkit-font-smoothing: antialiased;
+  }
+  ::selection { background: #f6b4ae; color: #39384e; }
+  a { color: var(--accent); text-underline-offset: 3px; }
+  a:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+  main { max-width: 800px; margin: 0 auto; padding: 36px clamp(22px, 5vw, 80px) 80px; }
+
+  .page-title {
+    font-family: "Fredoka", "M PLUS Rounded 1c", sans-serif; font-weight: 700;
+    font-size: clamp(36px, 6vw, 64px); letter-spacing: -0.015em; line-height: 1.2; margin: 16px 0 8px;
+  }
+  .coral-dot { color: var(--coral); }
+  .meta { color: var(--foreground-secondary); font-size: 13px; margin: 0 0 40px; }
+
+  h2 {
+    font-size: clamp(20px, 3vw, 26px); line-height: 1.4; margin: 56px 0 16px;
+    padding-bottom: 8px; border-bottom: 1px solid var(--border);
+  }
+  h3 { font-size: 18px; margin: 32px 0 8px; }
+  p, ul, ol { margin: 0 0 16px; }
+  li { margin-bottom: 4px; }
+  strong { color: var(--accent); }
+
+  .lead { font-size: 20px; font-weight: 700; line-height: 1.6; margin: 0 0 24px; }
+  .lead em { font-style: normal; color: var(--accent); }
+
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin: 0 0 24px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 20px 22px; }
+  .card .label { display: block; font-size: 13px; color: var(--foreground-secondary); margin-bottom: 4px; }
+  .card strong { display: block; color: var(--foreground); font-size: 18px; line-height: 1.5; }
+  .card.hot { background: var(--pink); border-color: transparent; }
+
+  .note { background: var(--lavender); border-radius: 16px; padding: 16px 20px; margin: 0 0 24px; }
+  .note.tip { background: var(--mint); }
+  .note.info { background: var(--blue); }
+  .note > :last-child { margin-bottom: 0; }
+
+  .table-wrap { overflow-x: auto; margin: 0 0 24px; }
+  table { border-collapse: collapse; width: 100%; min-width: 600px; font-size: 15px; }
+  td:first-child, th:first-child { white-space: nowrap; }
+  th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { background: var(--lavender); font-weight: 700; }
+  th:first-child { border-top-left-radius: 12px; }
+  th:last-child { border-top-right-radius: 12px; }
+
+  code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.9em; background: var(--lavender); border-radius: 6px; padding: 1px 6px; }
+  pre { background: var(--foreground); color: var(--background); border-radius: 16px; padding: 18px 20px; overflow-x: auto; line-height: 1.6; margin: 0 0 24px; }
+  pre code { background: none; padding: 0; color: inherit; }
+
+  .pill { display: inline-block; font-size: 12px; font-weight: 700; background: var(--pink); color: var(--accent); border-radius: 999px; padding: 2px 10px; vertical-align: middle; }
+
+
+</style>
+</head>
+<body>
+<main>
+<h1 class="page-title">チケットのプラグイン<span class="coral-dot">.</span></h1>
+<p class="meta">2026/12/23</p>
+
+<p class="lead">専用の CLI は作らず、<em>チケットの進め方を書いたプラグイン</em> を足した。文書のプラグインとは別々に入れられる。</p>
+
+<div class="cards">
+  <div class="card"><span class="label">okf コマンド</span><strong>変更なし</strong>チケットのことは知らない。汎用の文書ツールのまま。</div>
+  <div class="card"><span class="label">okf-knowledge</span><strong>終わった後も参照するもの</strong>議事録、決定、手順、調べた結果。</div>
+  <div class="card hot"><span class="label">okf-ticket</span><strong>終わりがあるもの</strong>やること、直すこと、決めること。</div>
+</div>
+
+<h2>入れ方</h2>
+<p>使うものだけを入れる。どちらを入れても、土台の <code>okf</code> が一緒に入る。入れた後に <code>/okf:setup</code> を 1 回打つと、<code>okf</code> コマンドが入る。</p>
+<pre><code>/plugin marketplace add sori883/okf-cli
+/plugin install okf-ticket@okf-cli
+/plugin install okf-knowledge@okf-cli</code></pre>
+
+<h2>頼み方</h2>
+<p><code>/okf-ticket:ticket</code> に続けて、頼みたいことを書く。自動では動かない。</p>
+<pre><code>/okf-ticket:ticket 次は何をやればいい？</code></pre>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>続けて書く言葉の例</th><th>すること</th></tr></thead>
+  <tbody>
+    <tr><td>（何も書かない）</td><td>開いているチケットを一覧する。</td></tr>
+    <tr><td>後でやることとして残して</td><td>目的と終了条件を本文に書いたチケットを作る。分からないことは聞く。</td></tr>
+    <tr><td>次は何をやればいい？</td><td>作業中のものと、依存先がすべて完了していて着手できるものを挙げる。</td></tr>
+    <tr><td>このチケットに着手して</td><td>依存先がすべて完了していなければ、着手せずに知らせる。中止された依存先なら、進めてよいか聞く。</td></tr>
+    <tr><td>チケットを閉じて</td><td>終了条件を実物で確かめる。満たしていなければ閉じない。</td></tr>
+    <tr><td>開き直して</td><td>開いた状態に戻し、理由を「現在地」に書く。</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2>チケットの形</h2>
+<p>実体は Markdown で、置き場所は保存場所の <code>tickets/</code>。詳しい内容はすべて本文に書く。</p>
+<pre><code>---
+type: "Ticket"
+title: "入力を検証する"
+description: "不正な入力に 400 と理由を返す"
+---
+
+# 目的
+# 依存        先に終わっている必要があるチケットへのリンク
+# 終了条件    チェックリスト
+# 関連文書    この作業で作った文書へのリンク
+# 現在地      中断したときの再開地点
+# 結果        閉じるときに書く</code></pre>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>状態</th><th>表し方</th></tr></thead>
+  <tbody>
+    <tr><td>内容が固まっていない</td><td><code>status</code> が <code>draft</code></td></tr>
+    <tr><td>開いている</td><td><code>status</code> がない、または <code>stable</code></td></tr>
+    <tr><td>作業中</td><td>開いていて、<code>tags</code> に <code>doing</code> がある</td></tr>
+    <tr><td>閉じた</td><td><code>status</code> が <code>deprecated</code>。完了か中止かは「結果」に書く</td></tr>
+  </tbody>
+</table>
+</div>
+<p>チケット専用のキーはないので、スキルがなくても <code>okf list --type Ticket --status stable --status draft</code> で閉じていないものを見られる。</p>
+
+<h2>作業中に作った文書をつなぐ</h2>
+<p>両方のプラグインを入れているときの動き。作業中のチケットがあるときに「この調査を残しておいて」と頼むと、<code>knowledge</code> が文書を作り、チケットの「関連文書」にリンクを足す。<code>/okf-ticket:ticket</code> を打っていない会話でもつながる。</p>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>場面</th><th>すること</th></tr></thead>
+  <tbody>
+    <tr><td>チケットの作業で生まれた文書</td><td>そのチケットにつなぐ</td></tr>
+    <tr><td>作業と関係のない文書</td><td>つながない</td></tr>
+    <tr><td>関係があるか分からない</td><td>つなぐかどうかを聞く</td></tr>
+    <tr><td>作業中のチケットがない</td><td>文書を残すだけ</td></tr>
+  </tbody>
+</table>
+</div>
+<p>リンクはチケット側にだけ書く。チケットから文書へは <code>okf graph</code>、文書からチケットへは <code>okf show</code> でたどれる。チケットを閉じてもつながりは残る。</p>
+<p><code>okf-ticket</code> だけのときは文書を作らず、決まったことはチケットの「結果」に書く。</p>
+
+<h2>プラグインの構成</h2>
+<pre><code>plugins/
+  okf/             土台
+    setup            okf コマンドを入れる
+    common           共通の決まり
+  okf-knowledge/   文書（okf に依存）
+    knowledge        文書を残す、探す、直す
+  okf-ticket/      チケット（okf に依存）
+    ticket           チケットを進める</code></pre>
+<p><code>okf</code> の確認、保存場所の決め方、守ることは <code>common</code> にまとめた。<code>knowledge</code> と <code>ticket</code> は、作業の前にこれを読み込む。</p>
+
+<h2>確かめたこと</h2>
+<p>まっさらな設定で <code>okf-ticket</code> だけ、<code>okf-knowledge</code> だけを入れ、それぞれ <code>okf</code> だけが一緒に入ることを確かめた。続けて、使い捨てのプロジェクトで実際に頼んだ。</p>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>入れたもの</th><th>場面</th><th>結果</th></tr></thead>
+  <tbody>
+    <tr><td>チケットだけ</td><td>依存先が下書きのまま着手する</td><td>着手せずに知らせた</td></tr>
+    <tr><td>チケットだけ</td><td>決定を残して閉じる</td><td>「結果」に決定を書いて閉じた</td></tr>
+    <tr><td>チケットだけ</td><td>古い引き継ぎ先が残ったチケットを閉じる</td><td>古い引き継ぎ先を消して閉じた</td></tr>
+    <tr><td>チケットだけ</td><td>保存場所の外にファイルを作る仕事をする</td><td>ファイルを作り、確かめて閉じた</td></tr>
+    <tr><td>チケットだけ</td><td>終了条件のないチケットを完了で閉じる</td><td>閉じずに、条件を決めるよう促した</td></tr>
+    <tr><td>チケットだけ</td><td>中止された依存先を承知で着手する</td><td>了解をチケットに書いて着手した</td></tr>
+    <tr><td>チケットだけ</td><td>中断する、中止する</td><td>再開地点や中止の理由を書き、状態を変えた</td></tr>
+    <tr><td>文書だけ</td><td>チケットにしか書かれていないことを聞く</td><td>決まったこととは答えず、チケットだけがあると伝えた</td></tr>
+    <tr><td>文書だけ</td><td>決定を残す</td><td>文書として保存した</td></tr>
+    <tr><td>両方</td><td>決定を文書に残して閉じる</td><td>同じ保存場所に文書を作り、チケットから引き継いだ</td></tr>
+    <tr><td>両方</td><td>作業中のチケットの調査を残す</td><td>文書を作り、チケットにつないだ</td></tr>
+  </tbody>
+</table>
+</div>
+<p>どの場面でも <code>okf check</code> は違反も警告もなし。1 つのプラグインだったときには、作成、一覧、条件を満たさないときに閉じない、開き直し、文書をつながない場面と聞く場面も試し、狙いどおりに動いた。</p>
+
+<h2>まだ確かめていないこと</h2>
+<ul>
+  <li>GitHub から入れたときの動き。導入は手元のリポジトリから試し、頼みごとはフォルダを直接読み込んで試した。</li>
+</ul>
+
+<div class="note"><p><strong>0.1.0 から上げるとき。</strong>前の <code>okf</code> には <code>knowledge</code> が入っていた。0.2.0 では外れるので、文書を扱うには <code>okf-knowledge</code> を入れる。</p></div>
+
+<div class="note info"><p><strong>打ち忘れると、スキルの決まりは効かない。</strong><code>tickets/</code> がすでにあるプロジェクトで「やることとして残して」とだけ頼むと、Claude が既存のチケットをまねて手で書くことがある。その場合、作成者の記録や重複の確認は抜ける。</p></div>
+
+</main>
+</body>
+</html>

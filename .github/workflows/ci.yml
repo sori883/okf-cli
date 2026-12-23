@@ -94,13 +94,23 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
-      - name: Validate the marketplace and the plugin
+      - name: Validate the marketplace and the plugins
         run: |
           npx --yes @anthropic-ai/claude-code@2.1.318 plugin validate --strict .
-          npx --yes @anthropic-ai/claude-code@2.1.318 plugin validate --strict plugins/okf
+          for plugin in plugins/*/; do
+            npx --yes @anthropic-ai/claude-code@2.1.318 plugin validate --strict "$plugin"
+          done
 
       # 公式の検証は、source の先にプラグインがないことと、名前の不一致を見逃す。
-      - name: Check that the marketplace points at the plugin
+      - name: Check that the marketplace points at the plugins
         run: |
-          test "$(jq -r '.plugins[] | "\(.name) \(.source)"' .claude-plugin/marketplace.json)" = "okf ./plugins/okf"
-          test "$(jq -r .name plugins/okf/.claude-plugin/plugin.json)" = okf
+          test "$(jq -r '.plugins[].name' .claude-plugin/marketplace.json | sort)" = "$(for d in plugins/*/; do basename "$d"; done | sort)"
+          jq -r '.plugins[] | "\(.name) \(.source)"' .claude-plugin/marketplace.json | while read -r name source; do
+            test "$source" = "./plugins/$name"
+            test "$(jq -r .name "$source/.claude-plugin/plugin.json")" = "$name"
+          done
+          # README の導入手順は、マーケットプレイスの名前と、okf が一緒に入ることを前提にしている。
+          jq -e '.name == "okf-cli"' .claude-plugin/marketplace.json
+          for name in okf-knowledge okf-ticket; do
+            jq -e '[.dependencies[]?.name] == ["okf"]' "plugins/$name/.claude-plugin/plugin.json"
+          done
