@@ -1,6 +1,6 @@
 ---
 name: knowledge
-description: "Save, find, read, update, and retire Markdown documents for later reuse (meeting notes, memos, design decisions, procedures, research findings) using okf. 議事録、メモ、設計の決定、手順、調べた結果などを後で使うために保存する、保存した文書を探す、読む、直す、廃止するときに使う（「文書を保存して」「あのメモを探して」「資料を読んで」「直して」など、利用者が OKF と言わなくても起動する）。Use when asked to save notes, look up a memo, read docs, update a decision, or retire an outdated doc, even without mentioning OKF. 対象外 (Do NOT use for): README やソースコードの修正、添付ファイルの要約、その場限りの返答、やることや作業の進み具合の管理、Word・PDF・Google ドキュメントなど形式を指定した文書、別の保存先を指定された場合、パスを指定された普通のファイルを読むだけの依頼 (editing README/source code, summarizing attachments, one-off replies, tracking to-dos or work progress, Word/PDF/Google Docs, another specified save location, or just reading a regular file at a given path)."
+description: "Save, find, read, update, and retire Markdown documents for later reuse (meeting notes, memos, design decisions, procedures, research findings) using okf. 議事録、メモ、設計の決定、手順、調べた結果などを後で使うために保存するときと、保存した文書を探す、読む、直す、廃止するときに使う（「文書を保存して」「あのメモを探して」「資料を読んで」「直して」など、利用者が OKF と言わなくても起動する）。Use when asked to save notes, look up a memo, read docs, update a decision, or retire an outdated doc, even without mentioning OKF. 対象外 (Do NOT use for): README やソースコードの修正、添付ファイルの要約、その場限りの返答、やることや作業の進み具合の管理、Word・PDF・Google ドキュメントなど形式を指定した文書、別の保存先を指定された依頼、パスを指定された普通のファイルを読むだけの依頼 (editing README/source code, summarizing attachments, one-off replies, tracking to-dos or work progress, Word/PDF/Google Docs, another specified save location, or just reading a regular file at a given path)."
 ---
 
 # 文書の保存・検索・更新
@@ -11,7 +11,7 @@ description: "Save, find, read, update, and retire Markdown documents for later 
 
 ### 1. 共通の決まりに従う
 
-Skill ツールで `okf:common` を読み込み、`okf` を確かめて、保存場所を決める。守ることと仕上げの手順もそこにある。読み込めなければ、推測で進めずに利用者に知らせて止まる。
+Skill ツールで `okf:common` を読み込み、`okf` が使えることを確かめて、保存場所を決める。守ることと仕上げの手順もそこにある。読み込めなければ、推測で進めずに利用者に知らせて止まる。
 
 ### 2. 手順書を読む
 
