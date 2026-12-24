@@ -1,14 +1,16 @@
 # okf
 
-okf は、[Open Knowledge Format (OKF) v0.3](.docs/okf-v0.3/SPEC.md) のバンドルを調べる、読む、書くためのコマンドです。バンドルは、知識を Markdown のファイルにまとめたディレクトリです。その中の、frontmatter に `type` を持つ文書 1 つを概念と呼びます。okf は、バンドルが仕様に適合しているかを判定し、概念の一覧を、信頼の度合い(ティア)と情報の鮮度を付けて出します。概念のファイルや `index.md` を書き換えるときは、変える必要のない部分をそのまま残します。
+okf は、[Open Knowledge Format (OKF) v0.3](.docs/okf-v0.3/SPEC.md) のバンドルを調べる、読む、書くためのコマンドです。バンドルは、知識を Markdown のファイルにまとめたディレクトリです。その中の、frontmatter に空でない `type` を持つ文書 1 つを概念と呼びます(`index.md` と `log.md` は除きます)。okf は、バンドルが仕様に適合しているかを判定し、概念の一覧を、信頼の度合い(ティア)と情報の鮮度を付けて出します。概念のファイルを書き換えるときは、変える必要のない部分をそのまま残します。ただし、`okf index` は目次を作り直すコマンドで、ルートの `index.md` は本文を、サブディレクトリの `index.md` は全体を置き換えます。手書きの内容があるときは、先に `okf index --check` で、変わるファイルを確かめてください。
 
 ## インストール
 
-Go 1.27 以降があれば、`go install` で入ります。Go 1.21 以降なら、足りない版は Go が自動で取得します。
+Go 1.27 以降があれば、`go install` で入ります。Go 1.21 以降なら、自動取得を止めていない限り(`GOTOOLCHAIN=local` など)、足りない版は Go が自動で取得します。
 
 ```sh
 go install github.com/sori883/okf-cli/cmd/okf@latest
 ```
+
+`okf` が見つからないと言われたら、入った場所を `PATH` に足します。場所は `go env GOBIN` で分かり、空なら `go env GOPATH` の先頭のディレクトリの下の `bin` です。
 
 ビルド済みのバイナリは [GitHub Releases](https://github.com/sori883/okf-cli/releases) にあります。Linux、macOS、Windows のそれぞれに、amd64 用と arm64 用があります。アーカイブの名前は `okf_<版>_<OS>_<アーキテクチャ>.tar.gz` で、Windows だけ `.zip` です。ダウンロードしたファイルが壊れていないかは、同じページの `checksums.txt` で確かめます。
 
@@ -111,7 +113,7 @@ description: "Recognized revenue for a fiscal year."
 | `okf version` | | 版を出す | 0、2 |
 | `okf completion <shell>` | `bash`、`zsh`、`fish`、`powershell` | 補完のスクリプトを出す | 0、2 |
 
-`list` の絞り込みのフラグは繰り返せます。同じフラグを繰り返すと OR、違うフラグどうしは AND です。`--tier` の値は `unverified`、`machine-confirmed`、`human-reviewed` のどれかです。`--status` は書かれた値と完全一致で比べ、`status` のない概念は `stable` です。`--current` は現在の知識(仕様の §5.4)に絞ります。`deprecated` の概念は除き、`superseded_by` をたどった置き換え先を行に加えます。`REPLACES` の列には、その行の概念が置き換えた、`deprecated` の概念の ID を出します。
+`list` の絞り込みのフラグは繰り返せます。同じフラグを繰り返すと OR、違うフラグどうしは AND です。`--tier` の値は `unverified`、`machine-confirmed`、`human-reviewed` のどれかです。`--status` は書かれた値と完全一致で比べ、`status` のない概念は `stable` です。`--current` は現在の知識(仕様の §5.4)に絞ります。`deprecated` の概念は除き、`superseded_by` をたどった置き換え先を行に加えます。絞り込みは置き換え先をたどる前に効くので、条件に合わない置き換え先も出ることがあります。`REPLACES` の列には、その行の概念が置き換えた、`deprecated` の概念の ID を出します。
 
 `okf new` は、同じ ID のファイルが既にあるとき、ID が予約ファイル名(`index`、`log`)のとき、ID が規則に合わないときに断ります。`okf set` は、ほかの部分を変えずに値だけを置き換えられないキーと、規則に合わない値を断ります。どちらも断ったときはファイルを変えず、終了コード 2 です。
 
