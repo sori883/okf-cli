@@ -1,22 +1,24 @@
 # okf
 
-okf は、[Open Knowledge Format (OKF) v0.3](.docs/okf-v0.3/SPEC.md) のバンドルを調べる、読む、書くためのコマンドです。バンドルが仕様に適合しているかを判定し、概念の一覧と信頼のティアと鮮度を出し、概念のファイルと `index.md` を変えていないバイトを保ったまま書き換えます。
+okf は、[Open Knowledge Format (OKF) v0.3](.docs/okf-v0.3/SPEC.md) のバンドルを調べる、読む、書くためのコマンドです。バンドルは、知識を Markdown のファイルにまとめたディレクトリです。その中の、frontmatter に空でない `type` を持つ文書 1 つを概念と呼びます(`index.md` と `log.md` は除きます)。okf は、バンドルが仕様に適合しているかを判定し、概念の一覧を、信頼の度合い(ティア)と情報の鮮度を付けて出します。概念のファイルを書き換えるときは、変える必要のない部分をそのまま残します。ただし、`okf index` は目次を作り直すコマンドで、ルートの `index.md` は本文を、サブディレクトリの `index.md` は全体を置き換えます。手書きの内容があるときは、先に `okf index --check` で、変わるファイルを確かめてください。
 
 ## インストール
 
-Go 1.27 以降があれば、`go install` で入ります。
+Go 1.27 以降があれば、`go install` で入ります。Go 1.21 以降なら、自動取得を止めていない限り(`GOTOOLCHAIN=local` など)、足りない版は Go が自動で取得します。
 
 ```sh
 go install github.com/sori883/okf-cli/cmd/okf@latest
 ```
 
-ビルド済みのバイナリは [GitHub Releases](https://github.com/sori883/okf-cli/releases) にあります。Linux、macOS、Windows のそれぞれに amd64 と arm64 があります。アーカイブの名前は `okf_<版>_<OS>_<アーキテクチャ>.tar.gz` で、Windows だけ `.zip` です。同じページの `checksums.txt` で中身を確かめます。
+`okf` が見つからないと言われたら、入った場所を `PATH` に足します。場所は `go env GOBIN` で分かり、空なら `go env GOPATH` の先頭のディレクトリの下の `bin` です。
+
+ビルド済みのバイナリは [GitHub Releases](https://github.com/sori883/okf-cli/releases) にあります。Linux、macOS、Windows のそれぞれに、amd64 用と arm64 用があります。アーカイブの名前は `okf_<版>_<OS>_<アーキテクチャ>.tar.gz` で、Windows だけ `.zip` です。ダウンロードしたファイルが壊れていないかは、同じページの `checksums.txt` で確かめます。
 
 ```sh
 shasum -a 256 -c checksums.txt --ignore-missing
 ```
 
-`okf version` は入れた版を出します。リリースのバイナリと `go install` は、同じ版ならどちらも同じ版(例: `okf v0.1.0-local`)を出します。
+`okf version` は入れた版を出します(例: `okf v0.1.0-local`)。リリースのバイナリでも `go install` でも、同じ版を入れたなら表示は同じです。
 
 ### シェルの補完
 
@@ -45,11 +47,11 @@ Claude Code のプラグインとして入れると、「文書を保存して�
 /plugin install okf@okf-cli
 ```
 
-プラグインには `setup` と `knowledge` の 2 つのスキルが含まれます。入れた後に `/okf:setup` を 1 回打つと `okf` が入ります(Go が必要です)。`setup` は利用者が打ったときだけ動き、ふだんは `knowledge` が文書の依頼で自動で動きます。
+プラグインには `setup` と `knowledge` の 2 つのスキルが含まれます。入れた後に `/okf:setup` を 1 回打つと、`okf` コマンドが入ります(Go が必要です)。`setup` は利用者が打ったときだけ動き、ふだんは `knowledge` が文書の依頼で自動で動きます。プラグインの動作は Claude Code 2.1.318 で確かめています。
 
 ## 使ってみる
 
-空のディレクトリからバンドルを作り、概念を 1 つ足して、適合を確かめます。下の出力は実際に流したものです。
+空のディレクトリからバンドルを作り、概念を 1 つ足して、適合を確かめます。下の出力は、コマンドを実際に流した結果です。
 
 ```console
 $ okf init acme
@@ -96,11 +98,11 @@ description: "Recognized revenue for a fiscal year."
 
 | コマンド | 引数とフラグ | すること | 終了コード |
 | :-- | :-- | :-- | :-- |
-| `okf check [dir]` | `--strict` | バンドルの適合(§11.1)を判定し、違反と警告を出す | 0: 違反なし。1: 違反がある、または `--strict` で警告がある。2 |
+| `okf check [dir]` | `--strict` | バンドルの適合(仕様の §11.1)を判定し、違反と警告を出す | 0: 違反なし。1: 違反がある、または `--strict` で警告がある。2 |
 | `okf list` | `--type T`、`--tag T`、`--status S`、`--tier T`、`--stale`、`--current` | 概念を 1 行に 1 つ出す | 0、2 |
 | `okf show <id>` | `--computation` | 概念を 1 つ詳しく出す。`--computation` は Attested Computation の契約と computation を出す | 0、2 |
-| `okf graph` | | バンドルグラフ(§6.4)の辺を出す | 0、2 |
-| `okf init [dir]` | `--timezone ZONE` | ディレクトリをバンドルルートにする。`okf_version: "0.3"` を持つ `index.md` を作るか、足す。`--timezone` は `log.md` の日付に使う IANA のタイムゾーンを書く | 0、2 |
+| `okf graph` | | バンドルグラフ(仕様の §6.4)の辺を出す | 0、2 |
+| `okf init [dir]` | `--timezone ZONE` | ディレクトリをバンドルルートにする。`okf_version: "0.3"` を持つ `index.md` を作る。`index.md` が既にあり、`okf_version` がなければ足す。`--timezone` は、`log.md` の日付に使う IANA のタイムゾーンを `index.md` に記録する | 0、2 |
 | `okf new <id>` | `--type T`(必須)、`--by ACTOR` | 概念のファイル `<id>.md` を作る。`--by` があれば `generated` を書く | 0、2 |
 | `okf set <id> <key> <value>` | | 概念の frontmatter のトップレベルのキーに文字列を設定する。ほかの行は 1 バイトも変えない | 0、2 |
 | `okf revise <id>` | `--by ACTOR`(必須) | 意味の変わる変更を記録する。`generated` を書き直す | 0、2 |
@@ -111,16 +113,16 @@ description: "Recognized revenue for a fiscal year."
 | `okf version` | | 版を出す | 0、2 |
 | `okf completion <shell>` | `bash`、`zsh`、`fish`、`powershell` | 補完のスクリプトを出す | 0、2 |
 
-`list` の絞り込みのフラグは繰り返せます。同じフラグの中は OR、フラグどうしは AND です。`--tier` の値は `unverified`、`machine-confirmed`、`human-reviewed` のどれかです。`--status` は書かれた値と完全一致で比べ、`status` のない概念は `stable` です。`--current` は現在の知識(§5.4)に絞ります。`deprecated` の概念は除き、`superseded_by` をたどった置き換え先を行に加えます。`REPLACES` の列には、その行が置き換えた `deprecated` の概念の ID を出します。
+`list` の絞り込みのフラグは繰り返せます。同じフラグを繰り返すと OR、違うフラグどうしは AND です。`--tier` の値は `unverified`、`machine-confirmed`、`human-reviewed` のどれかです。`--status` は書かれた値と完全一致で比べ、`status` のない概念は `stable` です。`--current` は現在の知識(仕様の §5.4)に絞ります。`deprecated` の概念は除き、`superseded_by` をたどった置き換え先を行に加えます。絞り込みは置き換え先をたどる前に効くので、条件に合わない置き換え先も出ることがあります。`REPLACES` の列には、その行の概念が置き換えた、`deprecated` の概念の ID を出します。
 
-`okf new` は、既存のファイル、予約ファイル名(`index`、`log`)、規則に合わない ID を断ります。`okf set` は、値をそのバイトだけで置き換えられない形のキーと、規則に合わない値を断ります。どちらも断ったときはファイルを変えず、終了コード 2 です。
+`okf new` は、同じ ID のファイルが既にあるとき、ID が予約ファイル名(`index`、`log`)のとき、ID が規則に合わないときに断ります。`okf set` は、ほかの部分を変えずに値だけを置き換えられないキーと、規則に合わない値を断ります。どちらも断ったときはファイルを変えず、終了コード 2 です。
 
 ### すべてのコマンドに共通のフラグ
 
 | フラグ | 値 | 既定 |
 | :-- | :-- | :-- |
 | `--root DIR` | バンドルルート | 今のディレクトリから上へたどり、frontmatter のある `index.md` を持つ最も近いディレクトリ。なければ今のディレクトリ |
-| `--format F` | `text`、`json`。`graph` だけは `dot`、`mermaid` も受ける。`completion` はどちらでもスクリプトを出す | `text` |
+| `--format F` | `text`、`json`。`graph` だけは `dot`、`mermaid` も受ける。`completion` は `text` でも `json` でもスクリプトを出す | `text` |
 | `--now T` | RFC 3339 の日時(`2026-09-01T00:00:00Z`)か日付(`2026-09-01`) | システムの時計 |
 
 `check [dir]` と `init [dir]` の `dir` はルートそのもので、上へたどりません。`init` は `dir` も `--root` もなければ今のディレクトリをルートにし、このときも上へたどりません。`dir` と `--root` を両方渡すと終了コード 2 です。
@@ -144,7 +146,7 @@ okf: list does not support --format dot
 
 ## 出力の形式
 
-`--format text` は人が読む表です。パスはバンドルルートからの相対パスで、区切りは `/` です。時刻は UTC の RFC 3339 です。
+`--format text` は人が読むための形式です。パスはバンドルルートからの相対パスで、区切りは `/` です。時刻は UTC の RFC 3339 です。
 
 `--format json` は 1 回の実行で 1 つの JSON のオブジェクトを出します。フィールドの順と名前は決まっていて、スクリプトやエージェントから読めます。標準エラーの文は JSON にしません。
 
@@ -172,7 +174,7 @@ $ okf list --format json
 }
 ```
 
-`okf graph` は `--format dot`(Graphviz)と `--format mermaid` で図を出します。各コマンドの出力の形は [設計の 3 章](.docs/design.md) にあります。
+`okf graph` は `--format dot`(Graphviz)と `--format mermaid` で、図を描くためのコードを出します。各コマンドの出力の形は [設計の 3 章](.docs/design.md) にあります。
 
 ## `--now`
 
@@ -195,7 +197,7 @@ metrics/revenue  Metric  stable  unverified  stale      no
 `go test ./...` ですべてのテストが流れます。テストは 2 種類です。
 
 - 適合スイート(`okfconformance/`)は、仕様の要件を固定の入力と期待値で確かめます。層は A(バンドルの適合)、B(コンシューマの規則)、B2(現在の知識)、C(警告)、D(書き込み)の 5 つです。`internal/okf/conformance_test.go` のアダプタを通して流します。
-- アプリのテストは、スイートが見ないこと(CLI の振る舞い、出力の形、失敗のしかた、[決定の一覧](.docs/decisions.md) の挙動、書き込みの安全と冪等)を確かめます。コマンドのテストはデータで書き、`internal/cli/testdata/cases/<command>/<case>/` に引数、期待する標準出力、終了コード、実行後のファイルの木を置きます。`cmd/okf/e2e_test.go` はビルドしたバイナリで `init` から `check` までを流します(`-short` ではスキップ)。
+- アプリのテストは、スイートが見ないこと(CLI の振る舞い、出力の形、失敗のしかた、[決定の一覧](.docs/decisions.md) で決めた挙動、書き込みの安全性と冪等性)を確かめます。コマンドのテストの多くは、Go のコードではなくデータで書きます。`internal/cli/testdata/cases/<command>/<case>/` に、引数、期待する標準出力と終了コード、実行後のファイルの構成を置きます。`cmd/okf/e2e_test.go` はビルドしたバイナリで `init` から `check` までを流します(`-short` ではスキップ)。
 
 スイートの層ごとの結果は次で見られます。
 
@@ -203,7 +205,7 @@ metrics/revenue  Metric  stable  unverified  stale      no
 go test ./internal/okf -run TestOKFConformance -v
 ```
 
-テストは実装より先に書き、ステップごとに `tests-N` のタグを打ちます。いったん入ったテストは変えません。`*_test.go` と `testdata/` は足すことだけができ、変更、削除、改名はできません。`okfconformance/`、`.docs/okf-v0.3/`、`internal/refimpl/` は一切変えません。`scripts/check-frozen.sh <base-ref>` がこの規則を確かめます。作業ツリーの未コミットの変更も見ます。CI はプルリクエストごとに base に対して流します。
+テストは実装より先に書き、ステップごとに `tests-N` のタグを打ちます。いったん入ったテストは変えません。`*_test.go` と `testdata/` は足すことだけができ、変更、削除、改名はできません。`okfconformance/`、`.docs/okf-v0.3/`、`internal/refimpl/` は一切変えません。`scripts/check-frozen.sh <base-ref>` がこの規則を確かめます。作業ツリーの未コミットの変更も見ます。CI は、プルリクエストごとに、マージ先のブランチを `<base-ref>` にしてこれを流します。
 
 ```sh
 scripts/check-frozen.sh origin/main
@@ -213,10 +215,10 @@ CI は、ほかに `go vet`、`go test -race`、golangci-lint、govulncheck、`g
 
 ## 既知の制限
 
-- frontmatter を読む `yaml.v3` は、一部の入力を YAML 1.1 の規則で読みます。`%YAML 1.2` の指示を断り、キーに付いた `!` のタグを無視し、NEL、LS、PS を改行として扱います。そうした frontmatter は違反と判定されることがあります。
+- frontmatter を読む `yaml.v3` は、一部の入力を YAML 1.1 の規則で読みます。`%YAML 1.2` の指示を断り、キーに付いた `!` のタグを無視し、Unicode の改行文字 NEL、LS、PS を改行として扱います。そうした frontmatter は違反と判定されることがあります。
 - Markdown の入れ子が極端に深いファイル(数十 MB)は、goldmark の中でスタックを使い切ることがあります。ファイルの大きさと深さに上限はありません。
-- URI 参照として正しいかは、文字の規則(決定 D35)で判定します。RFC 3986 の全体ではありません。
-- 次のものはありません。executor と attester の実行。v0.2 以前の互換の読み方。
+- URI 参照として正しいかは、文字の規則([決定 D35](.docs/decisions.md))で判定します。RFC 3986 の規則をすべて調べるわけではありません。
+- executor と attester の実行と、v0.2 以前の形式を読むことには対応していません。
 
 ## 文書
 
@@ -228,4 +230,4 @@ CI は、ほかに `go vet`、`go test -race`、golangci-lint、govulncheck、`g
 
 ## ライセンス
 
-[MIT](LICENSE) です。ただし、`.docs/okf-v0.3/` と、その仕様書の付録 A を写した `okfconformance/testdata/bundles/appendix-a/` の 4 つのファイルは [Apache License 2.0](.docs/okf-v0.3/LICENSE.md)、`.claude/skills/` の Go のスキルは [samber/cc-skills-golang の MIT](.claude/skills/LICENSE.cc-skills-golang) に従います。`internal/okf/zoneinfo.zip` は Go に付属する IANA のタイムゾーンのデータの写しで、元のデータはパブリックドメインです。
+[MIT](LICENSE) です。ただし、次のものは別のライセンスに従います。`.docs/okf-v0.3/` と、その仕様書の付録 A を写した `okfconformance/testdata/bundles/appendix-a/` の 4 つのファイルは [Apache License 2.0](.docs/okf-v0.3/LICENSE.md) です。`.claude/skills/` の Go のスキルは [samber/cc-skills-golang の MIT](.claude/skills/LICENSE.cc-skills-golang) です。`internal/okf/zoneinfo.zip` は Go に付属する IANA のタイムゾーンのデータの写しで、元のデータはパブリックドメインです。
