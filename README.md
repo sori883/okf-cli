@@ -18,7 +18,7 @@ go install github.com/sori883/okf-cli/cmd/okf@latest
 shasum -a 256 -c checksums.txt --ignore-missing
 ```
 
-`okf version` は入れた版を出します(例: `okf v0.1.1`)。リリースのバイナリでも `go install` でも、同じ版を入れたなら表示は同じです。
+`okf version` は入れた版を出します(例: `okf v0.1.2`)。リリースのバイナリでも `go install` でも、同じ版を入れたなら表示は同じです。
 
 ### シェルの補完
 

@@ -1,6 +1,6 @@
 {
   "name": "okf",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "議事録・メモ・設計の決定・手順などの文書を okf で保存、検索、閲覧、更新、廃止、削除するスキル",
   "author": {
     "name": "sori883"
