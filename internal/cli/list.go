@@ -68,7 +68,7 @@ func writeListText(w io.Writer, rows []okf.Row, now time.Time, current bool) err
 }
 
 // listRowJSON は okf list --format json の 1 行。フィールドの順が JSON の順(設計 3.5)。
-// review は、これにフィールドを足した行を出す。
+// review と search は、これにフィールドを足した行を出す。
 type listRowJSON struct {
 	ID           string         `json:"id"`
 	Path         string         `json:"path"`

@@ -109,6 +109,7 @@ func newRootCmd(env Env) *cobra.Command {
 	root.AddCommand(newCheckCmd(env.Dir, &g))
 	root.AddCommand(newListCmd(env.Dir, &g))
 	root.AddCommand(newReviewCmd(env.Dir, &g))
+	root.AddCommand(newSearchCmd(env.Dir, &g))
 	root.AddCommand(newShowCmd(env.Dir, &g))
 	root.AddCommand(graph)
 	root.AddCommand(newInitCmd(env.Dir, &g))
@@ -138,7 +139,7 @@ func newRootCmd(env Env) *cobra.Command {
 	return root
 }
 
-// readBundle は読むコマンド(list、review、show、graph)のバンドルを読む。ルートは --root か、dir から上へたどって探す(設計 3.1)。
+// readBundle は読むコマンド(list、review、search、show、graph)のバンドルを読む。ルートは --root か、dir から上へたどって探す(設計 3.1)。
 func readBundle(dir string, g *globals) (*okf.Bundle, error) {
 	root, err := bundleRoot(dir, g, nil)
 	if err != nil {

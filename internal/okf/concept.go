@@ -34,6 +34,7 @@ type Concept struct {
 	Attestation  Attestation
 	Refs         []Ref  // パスフィールド(§6.2 の列挙の順)、続いて本文のリンク(文書の順)
 	Frontmatter  string // 区切りの行を除いた frontmatter の YAML。書かれたまま
+	Body         string // frontmatter の後ろの本文。書かれたまま
 
 	node *yaml.Node // frontmatter のマッピング
 }

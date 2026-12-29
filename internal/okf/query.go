@@ -53,12 +53,22 @@ type Row struct {
 // Current のときは、ほかのフィールドに合う概念のうち現在のものと、ほかのフィールドに合う deprecated の
 // 概念の置き換え先を行にする。置き換え先はほかのフィールドに合わなくてよい。
 func (b *Bundle) List(q Query) []Row {
+	rows, _ := b.rows(q, func(*Concept) bool { return true })
+
+	return rows
+}
+
+// rows は、q に合い hit が true を返す概念から、List と Search の行を作る。hidden は、そのうち
+// HideDeprecated だけを理由に除いた概念の数。置き換え先には、q も hit もかけない。
+func (b *Bundle) rows(q Query, hit func(*Concept) bool) (rows []Row, hidden int) {
 	kept := map[*Concept]bool{}
 	replaces := map[*Concept][]string{} // 置き換え先から、それを置き換え先とした deprecated の概念の ID
 
 	for _, c := range b.Concepts {
 		switch {
-		case !q.matches(c), q.hides(c):
+		case !q.matches(c), !hit(c):
+		case q.hides(c):
+			hidden++
 		case !q.Current || c.Status.Current():
 			kept[c] = true
 		case c.Status == StatusDeprecated:
@@ -70,15 +80,13 @@ func (b *Bundle) List(q Query) []Row {
 		}
 	}
 
-	var rows []Row
-
 	for _, c := range b.Concepts {
 		if kept[c] {
 			rows = append(rows, Row{Concept: c, Replaces: replaces[c]})
 		}
 	}
 
-	return rows
+	return rows, hidden
 }
 
 // replacement は deprecated の c から superseded_by を順にたどり、最初に現れた現在の概念を返す(D45)。
