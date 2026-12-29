@@ -1,0 +1,5 @@
+ID                            TYPE    STATUS  TIER            FRESHNESS  ATTESTABLE
+notes/ideas                   Note    wip     unverified      fresh      no
+notes/keiri                   Note    stable  unverified      fresh      no
+notes/tax                     Note    draft   unverified      fresh      no
+policies/revenue-recognition  Policy  stable  human-reviewed  fresh      no

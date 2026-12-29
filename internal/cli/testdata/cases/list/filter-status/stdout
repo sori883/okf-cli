@@ -1,0 +1,4 @@
+ID                 TYPE  STATUS  TIER               FRESHNESS  ATTESTABLE
+notes/broken-date  Note  stable  human-reviewed     malformed  no
+notes/keiri        Note  stable  unverified         fresh      no
+notes/server       Note  stable  machine-confirmed  stale      no

@@ -1,0 +1,6 @@
+ID                 REASON                        STALE_AFTER
+notes/server       expired                       2026-08-15T00:00:00Z
+notes/broken-date  malformed expiry              malformed "soon"
+notes/keiri        expires soon, never verified  2026-09-15T00:00:00Z
+notes/tax          changed since verification    -
+notes/ideas        never verified                -

@@ -1,0 +1,49 @@
+{
+  "concepts": [
+    {
+      "id": "notes/server",
+      "path": "notes/server.md",
+      "type": "Note",
+      "title": "ｻｰﾊﾞｰの手順",
+      "description": "サーバーを再起動する手順。",
+      "tags": [],
+      "status": "stable",
+      "status_known": true,
+      "superseded_by": "",
+      "tier": "machine-confirmed",
+      "freshness": "stale",
+      "stale_after": {
+        "raw": "2026-08-15",
+        "time": "2026-08-15T00:00:00Z"
+      },
+      "attestable": false,
+      "replaces": [],
+      "reasons": [
+        "expired"
+      ]
+    },
+    {
+      "id": "notes/keiri",
+      "path": "notes/keiri.md",
+      "type": "Note",
+      "title": "経理の会議",
+      "description": "",
+      "tags": [],
+      "status": "stable",
+      "status_known": true,
+      "superseded_by": "",
+      "tier": "unverified",
+      "freshness": "fresh",
+      "stale_after": {
+        "raw": "2026-09-15",
+        "time": "2026-09-15T00:00:00Z"
+      },
+      "attestable": false,
+      "replaces": [],
+      "reasons": [
+        "expires-soon",
+        "never-verified"
+      ]
+    }
+  ]
+}
