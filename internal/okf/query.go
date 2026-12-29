@@ -5,7 +5,7 @@ import (
 	"time"
 )
 
-// Query は okf list の絞り込み。同じフィールドの中は OR、フィールドどうしは AND。
+// Query は okf list、okf review、okf search の絞り込み。同じフィールドの中は OR、フィールドどうしは AND。
 // 空のフィールドは絞り込まない。
 type Query struct {
 	Types    []string
@@ -13,12 +13,34 @@ type Query struct {
 	Statuses []Status
 	Tiers    []TrustTier
 	Stale    bool      // Now の時点で fresh でない概念だけ
+	Fresh    bool      // Now の時点で fresh な概念だけ(決定 D76)
 	Current  bool      // 現在の知識(§5.4)。superseded_by をたどる(決定 D44、D45)
-	Now      time.Time // Stale のときだけ使う
+	Now      time.Time // Stale と Fresh、Review の期限切れに使う
 
 	// HideDeprecated は deprecated の概念を除く。superseded_by はたどらない。
 	// Statuses で status を選んだときと Current のときは効かない(決定 D74)。
 	HideDeprecated bool
+
+	fields map[string][]string // Filter で足した、ほかのキーと値
+}
+
+// Filter は、frontmatter のトップレベルのキー key の値が value の概念だけに絞る(決定 D75)。
+// type、tags、status は、Types、Tags、Statuses に足すのと同じ。
+func (q *Query) Filter(key, value string) {
+	switch key {
+	case "type":
+		q.Types = append(q.Types, value)
+	case "tags":
+		q.Tags = append(q.Tags, value)
+	case "status":
+		q.Statuses = append(q.Statuses, Status(value))
+	default:
+		if q.fields == nil {
+			q.fields = map[string][]string{}
+		}
+
+		q.fields[key] = append(q.fields[key], value)
+	}
 }
 
 // Row は List の 1 行。
@@ -88,11 +110,28 @@ func supersededBy(c *Concept) string {
 
 // matches は c が q のすべてのフィールドに合うかを返す。同じフィールドの中は OR、空のフィールドは絞り込まない。
 func (q Query) matches(c *Concept) bool {
+	for key, want := range q.fields {
+		if !c.has(key, want) {
+			return false
+		}
+	}
+
 	return anyOf(q.Types, c.Type) &&
 		(len(q.Tags) == 0 || slices.ContainsFunc(c.Tags, func(t string) bool { return slices.Contains(q.Tags, t) })) &&
 		anyOf(q.Statuses, c.Status) &&
 		anyOf(q.Tiers, c.Tier) &&
-		(!q.Stale || c.Freshness(q.Now) != Fresh)
+		(!q.Stale || c.Freshness(q.Now) != Fresh) &&
+		(!q.Fresh || c.Freshness(q.Now) == Fresh)
+}
+
+// has は、frontmatter のキー key の値(リストならどれかの要素)が want のどれかなら true。
+// 欠落の形とマッピングは、どの値にも合わない(決定 D75)。
+func (c *Concept) has(key string, want []string) bool {
+	return slices.ContainsFunc(items(value{node: c.node}.key(key)), func(v value) bool {
+		s := stringValue(v.node)
+
+		return s != "" && slices.Contains(want, s)
+	})
 }
 
 // hides は HideDeprecated で c を除くなら true。

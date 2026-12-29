@@ -5,6 +5,8 @@ import (
 	"strings"
 	"time"
 	"unicode"
+
+	"go.yaml.in/yaml/v3"
 )
 
 // Concept は 1 つの概念(§3.2)。仕様の家族をすべて解釈した結果を持つ。
@@ -32,6 +34,8 @@ type Concept struct {
 	Attestation  Attestation
 	Refs         []Ref  // パスフィールド(§6.2 の列挙の順)、続いて本文のリンク(文書の順)
 	Frontmatter  string // 区切りの行を除いた frontmatter の YAML。書かれたまま
+
+	node *yaml.Node // frontmatter のマッピング
 }
 
 // Freshness は now の時点の鮮度を返す(§5.5)。stale_after だけで決める。

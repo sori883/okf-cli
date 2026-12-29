@@ -1,9 +1,7 @@
 package cli
 
 import (
-	"errors"
 	"io"
-	"slices"
 	"strings"
 	"time"
 
@@ -14,12 +12,7 @@ import (
 
 // newListCmd は okf list を作る(設計 3.5)。
 func newListCmd(dir string, g *globals) *cobra.Command {
-	var (
-		types, tags, statuses []string
-		tiers                 tierList
-		stale, current        bool
-		includeDeprecated     bool
-	)
+	var q okf.Query
 
 	cmd := &cobra.Command{
 		Use:   "list",
@@ -31,61 +24,20 @@ func newListCmd(dir string, g *globals) *cobra.Command {
 				return err
 			}
 
-			now := time.Time(g.now)
-			q := okf.Query{
-				Types: types, Tags: tags, Tiers: tiers, Stale: stale, Current: current, Now: now,
-				HideDeprecated: !includeDeprecated,
-			}
-			for _, s := range statuses {
-				q.Statuses = append(q.Statuses, okf.Status(s))
-			}
+			q.Now = time.Time(g.now)
 
 			rows := b.List(q)
 			if g.format == formatJSON {
-				return writeJSON(cmd.OutOrStdout(), listJSON(rows, now))
+				return writeJSON(cmd.OutOrStdout(), listJSON(rows, q.Now))
 			}
 
-			return writeListText(cmd.OutOrStdout(), rows, now, current)
+			return writeListText(cmd.OutOrStdout(), rows, q.Now, q.Current)
 		},
 	}
-
-	f := cmd.Flags()
-	f.StringArrayVar(&types, "type", nil, "keep concepts of this `type` (repeatable)")
-	f.StringArrayVar(&tags, "tag", nil, "keep concepts with this `tag` (repeatable)")
-	f.StringArrayVar(&statuses, "status", nil, "keep concepts with this `status` (repeatable)")
-	f.Var(&tiers, "tier", "keep concepts in this trust `tier`: unverified, machine-confirmed, or human-reviewed (repeatable)")
-	f.BoolVar(&stale, "stale", false, "keep concepts that are not fresh at --now")
-	f.BoolVar(&current, "current", false, "keep current knowledge and follow superseded_by")
-	f.BoolVar(&includeDeprecated, "include-deprecated", false, "keep deprecated concepts, which are left out unless --status is given")
-	cmd.MarkFlagsMutuallyExclusive("current", "include-deprecated")
+	addListFilters(cmd, &q)
 
 	return cmd
 }
-
-// tierList は --tier の値。信頼のティアの 3 つの値だけを、フラグを読むときに受ける(設計 3.5)。
-type tierList []okf.TrustTier
-
-func (l *tierList) String() string {
-	s := make([]string, len(*l))
-	for i, t := range *l {
-		s[i] = string(t)
-	}
-
-	return strings.Join(s, ",")
-}
-
-func (l *tierList) Set(s string) error {
-	t := okf.TrustTier(s)
-	if !slices.Contains([]okf.TrustTier{okf.Unverified, okf.MachineConfirmed, okf.HumanReviewed}, t) {
-		return errors.New("want unverified, machine-confirmed, or human-reviewed")
-	}
-
-	*l = append(*l, t)
-
-	return nil
-}
-
-func (*tierList) Type() string { return "tier" }
 
 // writeListText は概念を 1 行に 1 つ書く。--current のときだけ REPLACES の列を足す。
 func writeListText(w io.Writer, rows []okf.Row, now time.Time, current bool) error {
