@@ -12,7 +12,7 @@ disable-model-invocation: true
 
 ### 1. 今の `okf` を調べる
 
-`okf --help` を流し、1 行目が `Read, check, and write Open Knowledge Format v0.3 bundles` で、コマンドの一覧に `log`、`revise`、`deprecate` があるか確かめる（`okf-agent-memory` など同名の別 CLI があるため、名前だけで判断しない）。
+`okf --help` を流し、1 行目が `Read, check, and write Open Knowledge Format v0.3 bundles` で、コマンドの一覧に `search`、`review` があるか確かめる（`okf-agent-memory` など同名の別 CLI があるため、名前だけで判断しない）。
 
 そろっていれば導入済み。`okf version` の版を伝え、終える。新しい版にしたいと言われたら、手順 2 から進める（`go install` の置き場所に別の CLI があると、上書きして消してしまうため、コマンドだけを案内しない）。
 

@@ -15,7 +15,7 @@ description: "Save, find, read, update, retire, and delete Markdown documents fo
 okf --help
 ```
 
-- 1 行目が `Read, check, and write Open Knowledge Format v0.3 bundles` で、コマンドの一覧に `log`、`revise`、`deprecate` があることを確かめる（同じ名前の別の CLI があるため）。以降のコマンドはそのまま `okf` と書いて呼ぶ。
+- 1 行目が `Read, check, and write Open Knowledge Format v0.3 bundles` で、コマンドの一覧に `search`、`review` があることを確かめる（同じ名前の別の CLI があるため）。以降のコマンドはそのまま `okf` と書いて呼ぶ。
 - `okf` がない、別の CLI だった、または古い版だったときは、`okf` を入れず、文書も作らずに、`/okf:setup` を打つよう利用者に案内して止まる（自分では `setup` を呼べない）。Write などで代わりに文書を作らない。保存を頼まれた内容は、セットアップの後にもう一度頼めば保存すると伝える。
 
 ### 2. 保存場所を決める
