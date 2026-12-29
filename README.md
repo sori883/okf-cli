@@ -99,7 +99,9 @@ description: "Recognized revenue for a fiscal year."
 | コマンド | 引数とフラグ | すること | 終了コード |
 | :-- | :-- | :-- | :-- |
 | `okf check [dir]` | `--strict` | バンドルの適合(仕様の §11.1)を判定し、違反と警告を出す | 0: 違反なし。1: 違反がある、または `--strict` で警告がある。2 |
-| `okf list` | `--type T`、`--tag T`、`--status S`、`--tier T`、`--stale`、`--current`、`--include-deprecated` | 概念を 1 行に 1 つ出す。`deprecated` の概念は既定で除く | 0、2 |
+| `okf list` | `--type T`、`--tag T`、`--status S`、`--tier T`、`--filter KEY=VALUE`、`--stale`、`--fresh`、`--current`、`--include-deprecated` | 概念を 1 行に 1 つ出す。`deprecated` の概念は既定で除く | 0、2 |
+| `okf search <word>...` | `--limit N`、`okf list` の絞り込みのフラグ | ID、題名、説明、タグ、本文を検索し、関係の深い順に出す。`deprecated` の概念は既定で除く | 0、2 |
+| `okf review` | `--within Nd`、`--type T`、`--tag T`、`--filter KEY=VALUE` | 見直しが要る概念(期限切れ、検証の後に変わった、検証されていないなど)を理由と一緒に出す | 0、2 |
 | `okf show <id>` | `--computation` | 概念を 1 つ詳しく出す。`--computation` は Attested Computation の契約と computation を出す | 0、2 |
 | `okf graph` | | バンドルグラフ(仕様の §6.4)の辺を出す | 0、2 |
 | `okf init [dir]` | `--timezone ZONE` | ディレクトリをバンドルルートにする。`okf_version: "0.3"` を持つ `index.md` を作る。`index.md` が既にあり、`okf_version` がなければ足す。`--timezone` は、`log.md` の日付に使う IANA のタイムゾーンを `index.md` に記録する | 0、2 |
@@ -113,7 +115,22 @@ description: "Recognized revenue for a fiscal year."
 | `okf version` | | 版を出す | 0、2 |
 | `okf completion <shell>` | `bash`、`zsh`、`fish`、`powershell` | 補完のスクリプトを出す | 0、2 |
 
-`list` の絞り込みのフラグは繰り返せます。同じフラグを繰り返すと OR、違うフラグどうしは AND です。`--tier` の値は `unverified`、`machine-confirmed`、`human-reviewed` のどれかです。`--status` は書かれた値と完全一致で比べ、`status` のない概念は `stable` です。`deprecated` の概念は既定で除きます。出すには `--include-deprecated` を付けるか、`--status deprecated` で選びます。`--current` は現在の知識(仕様の §5.4)に絞ります。`deprecated` と、決まった値でない `status` の概念を除き、`superseded_by` をたどった置き換え先を行に加えます。絞り込みは置き換え先をたどる前に効くので、条件に合わない置き換え先も出ることがあります。`REPLACES` の列には、その行の概念が置き換えた、`deprecated` の概念の ID を出します。
+`list` の絞り込みのフラグは繰り返せます。`search` と `review` でも意味は同じです。同じフラグを繰り返すと OR、違うフラグどうしは AND です。`--tier` の値は `unverified`、`machine-confirmed`、`human-reviewed` のどれかです。`--status` は書かれた値と完全一致で比べ、`status` のない概念は `stable` です。`--filter owner=alice` は、frontmatter のトップレベルのキーを、書かれた値と完全一致で比べます。値がリストなら、どれか 1 つが一致すれば合います。`--stale` は `--now` の時点で fresh でない概念、`--fresh` は fresh な概念に絞ります。`deprecated` の概念は既定で除きます。出すには `--include-deprecated` を付けるか、`--status deprecated` で選びます。`--current` は現在の知識(仕様の §5.4)に絞ります。`deprecated` と、決まった値でない `status` の概念を除き、`superseded_by` をたどった置き換え先を行に加えます。絞り込みは置き換え先をたどる前に効くので、条件に合わない置き換え先も出ることがあります。`REPLACES` の列には、その行の概念が置き換えた、`deprecated` の概念の ID を出します。
+
+`okf search` は BM25 で順位を付け、語を 1 つでも含む概念を上位 10 件まで出します。件数は `--limit` で変えられます。日本語は 2 文字ずつに区切って照合するので、`売上計上` は `売上` や `計上` を含む概念にも当たります。続けて `売上計上` と書いた概念が上に来ます。全角と半角、英字の大文字と小文字は区別しません。除いた `deprecated` の概念と、frontmatter がなくて検索できなかったファイルの数は、標準エラーに出します。
+
+```console
+$ okf search 売上計上
+1  policies/revenue-recognition  売上計上の基準
+   stable, fresh, human-reviewed
+   検収日に売上計上する。
+2  notes/keiri  経理の会議
+   stable, fresh, unverified
+   来月から計上日を変える。
+2 of 2 matches
+```
+
+`okf review` は、`stale_after` を過ぎた、`stale_after` を読めない、検証の後に変わった、有効な検証がない、のどれかに当たる概念を、急ぐ順に出します。`--within 30d` を付けると、30 日以内に期限が来る概念も出します。`deprecated` の概念は出しません。見直すものがあっても終了コードは 0 です。
 
 `okf new` は、同じ ID のファイルが既にあるとき、ID が予約ファイル名(`index`、`log`)のとき、ID が規則に合わないときに断ります。`okf set` は、ほかの部分を変えずに値だけを置き換えられないキーと、規則に合わない値を断ります。どちらも断ったときはファイルを変えず、終了コード 2 です。
 
@@ -218,6 +235,7 @@ CI は、ほかに `go vet`、`go test -race`、golangci-lint、govulncheck、`g
 - frontmatter を読む `yaml.v3` は、一部の入力を YAML 1.1 の規則で読みます。`%YAML 1.2` の指示を断り、キーに付いた `!` のタグを無視し、Unicode の改行文字 NEL、LS、PS を改行として扱います。そうした frontmatter は違反と判定されることがあります。
 - Markdown の入れ子が極端に深いファイル(数十 MB)は、goldmark の中でスタックを使い切ることがあります。ファイルの大きさと深さに上限はありません。
 - URI 参照として正しいかは、文字の規則([決定 D35](.docs/decisions.md))で判定します。RFC 3986 の規則をすべて調べるわけではありません。
+- `okf search` は、言い換え(`売上` と `収益`)、漢字とかなの違い(`見積` と `みつもり`)、英語の語形の変化(`report` と `reports`)をそろえません。
 - executor と attester の実行と、v0.2 以前の形式を読むことには対応していません。
 
 ## 文書

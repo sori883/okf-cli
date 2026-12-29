@@ -83,7 +83,7 @@
 <h1 class="page-title">Find &amp; Review<span class="coral-dot">.</span></h1>
 <p class="meta">2026-12-29</p>
 
-<p class="lead">okf に、<em>コマンドを 2 つとフラグを 2 つ</em>足す案です。</p>
+<p class="lead">okf に、<em>コマンドを 2 つとフラグを 2 つ</em>足しました。</p>
 
 <h2>追加する機能</h2>
 <div class="table-wrap">
@@ -103,9 +103,9 @@
   <li>プラグインの <code>knowledge</code> スキル。文書を探す手順を Grep から <code>okf search</code> に変え、見直しを頼まれたときに <code>okf review</code> を使う手順を足す。</li>
   <li>README、設計、決定の一覧、テスト。テストは実装より先に足す。</li>
 </ul>
-<p>既存のコマンドの動きと出力は、<code>okf list</code> の廃止済みの扱いを除いて変えません。廃止済みの文書は、<code>list</code> でも <code>search</code> でも既定で除き、<code>--include-deprecated</code> で出す予定です。増える外部ライブラリは、表記をそろえるための <code>golang.org/x/text</code> だけです。保存する索引のファイルは作りません。</p>
+<p>既存のコマンドの動きと出力は、<code>okf list</code> の廃止済みの扱いを除いて変えません。廃止済みの文書は、<code>list</code> でも <code>search</code> でも既定で除き、<code>--include-deprecated</code> で出します。増える外部ライブラリは、表記をそろえるための <code>golang.org/x/text</code> だけです。保存する索引のファイルは作りません。</p>
 
-<div class="note">まだ案の段階で、コードは 1 行も書いていません。コマンドの名前と出力の形も、これから決めます。</div>
+<div class="note">2026-12-29 に実装しました。まだ公開はしていません。下の「今の okf」は、足す前の v0.1.2 のことです。正確な動きは <code>.docs/design.md</code> の 3.5、3.13、3.14 にあります。</div>
 
 <h2>今できること、できないこと</h2>
 <div class="table-wrap">

@@ -110,6 +110,7 @@ type Concept struct {
 	Attestation  Attestation
 	Refs         []Ref  // パスフィールド(§6.2 の列挙の順)、続いて本文のリンク(文書の順)
 	Frontmatter  string // 区切りの行を除いた frontmatter の YAML。書かれたまま
+	Body         string // frontmatter の後ろの本文。書かれたまま
 }
 
 // Freshness は now の時点の鮮度を返す(§5.5)。stale_after だけで決める。
@@ -320,7 +321,7 @@ type Diagnostic struct {
 
 // ---- query.go ----
 
-// Query は okf list の絞り込み。同じフィールドの中は OR、フィールドどうしは AND。
+// Query は okf list、okf review、okf search の絞り込み。同じフィールドの中は OR、フィールドどうしは AND。
 // 空のフィールドは絞り込まない。
 type Query struct {
 	Types    []string
@@ -328,19 +329,64 @@ type Query struct {
 	Statuses []Status
 	Tiers    []TrustTier
 	Stale    bool      // Now の時点で fresh でない概念だけ
+	Fresh    bool      // Now の時点で fresh な概念だけ(決定 D76)
 	Current  bool      // 現在の知識(§5.4)。superseded_by をたどる(決定 D44、D45)
-	Now      time.Time // Stale のときだけ使う
+	Now      time.Time // Stale と Fresh、Review の期限切れに使う
 
 	// HideDeprecated は deprecated の概念を除く。superseded_by はたどらない。
 	// Statuses で status を選んだときと Current のときは効かない(決定 D74)。
 	HideDeprecated bool
 }
 
+// Filter は frontmatter のトップレベルのキーで絞る条件を足す(決定 D75)。
+// type、tags、status は、それぞれ Types、Tags、Statuses に足すのと同じ。
+func (q *Query) Filter(key, value string) { panic("stub") }
+
 // Row は List の 1 行。
 type Row struct {
 	Concept  *Concept
 	Replaces []string // Current のとき、この行に置き換えられた deprecated の概念の ID(昇順)
 }
+
+// ---- review.go ----
+
+// Reason は見直しが要る理由(3.13 の表)。
+type Reason string
+
+const (
+	ReasonExpired         Reason = "expired"
+	ReasonMalformedExpiry Reason = "malformed-expiry"
+	ReasonExpiresSoon     Reason = "expires-soon"
+	ReasonChanged         Reason = "changed-since-verification"
+	ReasonNeverVerified   Reason = "never-verified"
+)
+
+type Review struct {
+	Concept *Concept
+	Reasons []Reason // 3.13 の表の順
+}
+
+// Review は見直しが要る概念を急ぐ順に返す。soon がゼロなら期限間近は理由にしない。
+func (b *Bundle) Review(q Query, soon time.Time) []Review { panic("stub") }
+
+// ---- search.go ----
+
+// Hit は当たった概念 1 つ。
+type Hit struct {
+	Row
+	Match string // 当たった箇所。説明にも本文にも当たっていなければ ""
+}
+
+type SearchResult struct {
+	Hits             []Hit // 点数の高い順。同点は ID の順
+	HiddenDeprecated int   // 当たったが、HideDeprecated で除いた概念の数
+}
+
+// Search は text の語を 1 つでも含む概念を返す。語がなければ ErrNoSearchWords。
+func (b *Bundle) Search(q Query, text string) (*SearchResult, error) { panic("stub") }
+
+// NotSearched は、概念でないので検索していない .md の数。予約ファイルは数えない。
+func (b *Bundle) NotSearched() int { panic("stub") }
 
 // ---- errors.go ----
 
@@ -1485,7 +1531,7 @@ ID、題名、説明、タグ、本文を検索し、BM25 の高い順に出し�
 2 of 2 matches
 ```
 
-概念ごとに、順位と ID と題名、状態(`status`、鮮度、ティア)、当たった箇所を出します。置き換えた概念があれば `replaces <id>, <id>` の行を足します。当たった箇所は、説明と本文の行のうち、違う語を最も多く含む最初の行です。80 文字を超える行は、当たった語の周りの 80 文字を出し、省いた側に `…` を付けます。説明にも本文にも当たっていなければ、この行はありません。最後の行は「出した件数 of 当たった件数 matches」です。`--limit` は 1 以上で、既定は 10 です。
+概念ごとに、順位と ID と題名、状態(`status`、鮮度、ティア)、当たった箇所を出します。置き換えた概念があれば、状態の次に `replaces <id>, <id>` の行を足します。2 行目からは ID の位置に字下げします。当たった箇所は、説明と本文の行のうち、違う語を最も多く含む最初の行です。80 文字を超える行は、違う語を最も多く含むところの周りの 80 文字を出し、省いた側に `…` を付けます。説明にも本文にも当たっていなければ、この行はありません。最後の行は「出した件数 of 当たった件数 matches」です。`--limit` は 1 以上で、既定は 10 です。
 
 探していないものは標準エラーに出します(決定 D80)。終了コードは変えません。
 
