@@ -330,6 +330,10 @@ type Query struct {
 	Stale    bool      // Now の時点で fresh でない概念だけ
 	Current  bool      // 現在の知識(§5.4)。superseded_by をたどる(決定 D44、D45)
 	Now      time.Time // Stale のときだけ使う
+
+	// HideDeprecated は deprecated の概念を除く。superseded_by はたどらない。
+	// Statuses で status を選んだときと Current のときは効かない(決定 D74)。
+	HideDeprecated bool
 }
 
 // Row は List の 1 行。
@@ -894,13 +898,16 @@ not conformant: 2 violations, 0 warnings
 ### 3.5 `okf list`
 
 ```
-okf list [--type T]... [--tag T]... [--status S]... [--tier T]... [--stale] [--current]
+okf list [--type T]... [--tag T]... [--status S]... [--tier T]... [--stale]
+         [--current | --include-deprecated]
          [--root DIR] [--now T] [--format text|json]
 ```
 
 概念を 1 行に 1 つ出します。絞り込みのフラグは繰り返せます。同じフラグの中は OR、フラグどうしは AND です。`--tier` の値は `unverified`、`machine-confirmed`、`human-reviewed` のどれかで、ほかは終了コード 2 です。`--status` は `Status` の文字列と完全一致で比べます(欠落は `stable`)。`--stale` は `--now` の時点で fresh でない概念(stale と malformed)だけを残します。
 
-`--current` は現在の知識(§5.4)に絞ります。
+`deprecated` の概念は既定で除きます(決定 D74)。`--include-deprecated` か `--status` を渡すと除きません。置き換え先はたどりません。語彙外の `status` の概念は残します。
+
+`--current` は現在の知識(§5.4)に絞ります。`--include-deprecated` と一緒には使えません(終了コード 2)。
 
 1. ほかのフラグに合う概念のうち、`status` が現在のもの(`draft`、`stable`、欠落)を残す。
 2. ほかのフラグに合う `deprecated` の概念について、`superseded_by` をたどって置き換え先を探す(決定 D45)。見つかった置き換え先は、ほかのフラグに合わなくても行に加える。
@@ -909,6 +916,14 @@ okf list [--type T]... [--tag T]... [--status S]... [--tier T]... [--stale] [--c
 text の列は `ID`、`TYPE`、`STATUS`、`TIER`、`FRESHNESS`、`ATTESTABLE` です。`--current` のときだけ、最後に `REPLACES` の列が付きます(`, ` でつなぐ。なければ `-`)。`STATUS` は生の値です。`FRESHNESS` は `fresh`、`stale`、`malformed`、`ATTESTABLE` は `yes`、`no` です。概念がなければ見出しの行だけを出します。
 
 例のバンドルの `okf list`:
+
+```
+ID                    TYPE                  STATUS  TIER               FRESHNESS  ATTESTABLE
+computations/revenue  Attested Computation  stable  machine-confirmed  stale      yes
+metrics/revenue       Metric                stable  human-reviewed     fresh      no
+```
+
+`okf list --include-deprecated`:
 
 ```
 ID                    TYPE                  STATUS      TIER               FRESHNESS  ATTESTABLE
@@ -949,22 +964,6 @@ json は `{"concepts": [...]}` です。行のオブジェクトは `id`、`path
         "time": "2026-08-31T00:00:00Z"
       },
       "attestable": true,
-      "replaces": []
-    },
-    {
-      "id": "metrics/old-revenue",
-      "path": "metrics/old-revenue.md",
-      "type": "Metric",
-      "title": "Revenue (old)",
-      "description": "Superseded definition of revenue.",
-      "tags": [],
-      "status": "deprecated",
-      "status_known": true,
-      "superseded_by": "/metrics/revenue.md",
-      "tier": "unverified",
-      "freshness": "fresh",
-      "stale_after": null,
-      "attestable": false,
       "replaces": []
     },
     {

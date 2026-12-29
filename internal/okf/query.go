@@ -15,6 +15,10 @@ type Query struct {
 	Stale    bool      // Now の時点で fresh でない概念だけ
 	Current  bool      // 現在の知識(§5.4)。superseded_by をたどる(決定 D44、D45)
 	Now      time.Time // Stale のときだけ使う
+
+	// HideDeprecated は deprecated の概念を除く。superseded_by はたどらない。
+	// Statuses で status を選んだときと Current のときは効かない(決定 D74)。
+	HideDeprecated bool
 }
 
 // Row は List の 1 行。
@@ -32,7 +36,7 @@ func (b *Bundle) List(q Query) []Row {
 
 	for _, c := range b.Concepts {
 		switch {
-		case !q.matches(c):
+		case !q.matches(c), q.hides(c):
 		case !q.Current || c.Status.Current():
 			kept[c] = true
 		case c.Status == StatusDeprecated:
@@ -89,6 +93,11 @@ func (q Query) matches(c *Concept) bool {
 		anyOf(q.Statuses, c.Status) &&
 		anyOf(q.Tiers, c.Tier) &&
 		(!q.Stale || c.Freshness(q.Now) != Fresh)
+}
+
+// hides は HideDeprecated で c を除くなら true。
+func (q Query) hides(c *Concept) bool {
+	return q.HideDeprecated && !q.Current && len(q.Statuses) == 0 && c.Status == StatusDeprecated
 }
 
 // anyOf は want が空か、v を含むなら true。

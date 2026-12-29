@@ -99,7 +99,7 @@ description: "Recognized revenue for a fiscal year."
 | コマンド | 引数とフラグ | すること | 終了コード |
 | :-- | :-- | :-- | :-- |
 | `okf check [dir]` | `--strict` | バンドルの適合(仕様の §11.1)を判定し、違反と警告を出す | 0: 違反なし。1: 違反がある、または `--strict` で警告がある。2 |
-| `okf list` | `--type T`、`--tag T`、`--status S`、`--tier T`、`--stale`、`--current` | 概念を 1 行に 1 つ出す | 0、2 |
+| `okf list` | `--type T`、`--tag T`、`--status S`、`--tier T`、`--stale`、`--current`、`--include-deprecated` | 概念を 1 行に 1 つ出す。`deprecated` の概念は既定で除く | 0、2 |
 | `okf show <id>` | `--computation` | 概念を 1 つ詳しく出す。`--computation` は Attested Computation の契約と computation を出す | 0、2 |
 | `okf graph` | | バンドルグラフ(仕様の §6.4)の辺を出す | 0、2 |
 | `okf init [dir]` | `--timezone ZONE` | ディレクトリをバンドルルートにする。`okf_version: "0.3"` を持つ `index.md` を作る。`index.md` が既にあり、`okf_version` がなければ足す。`--timezone` は、`log.md` の日付に使う IANA のタイムゾーンを `index.md` に記録する | 0、2 |
@@ -113,7 +113,7 @@ description: "Recognized revenue for a fiscal year."
 | `okf version` | | 版を出す | 0、2 |
 | `okf completion <shell>` | `bash`、`zsh`、`fish`、`powershell` | 補完のスクリプトを出す | 0、2 |
 
-`list` の絞り込みのフラグは繰り返せます。同じフラグを繰り返すと OR、違うフラグどうしは AND です。`--tier` の値は `unverified`、`machine-confirmed`、`human-reviewed` のどれかです。`--status` は書かれた値と完全一致で比べ、`status` のない概念は `stable` です。`--current` は現在の知識(仕様の §5.4)に絞ります。`deprecated` の概念は除き、`superseded_by` をたどった置き換え先を行に加えます。絞り込みは置き換え先をたどる前に効くので、条件に合わない置き換え先も出ることがあります。`REPLACES` の列には、その行の概念が置き換えた、`deprecated` の概念の ID を出します。
+`list` の絞り込みのフラグは繰り返せます。同じフラグを繰り返すと OR、違うフラグどうしは AND です。`--tier` の値は `unverified`、`machine-confirmed`、`human-reviewed` のどれかです。`--status` は書かれた値と完全一致で比べ、`status` のない概念は `stable` です。`deprecated` の概念は既定で除きます。出すには `--include-deprecated` を付けるか、`--status deprecated` で選びます。`--current` は現在の知識(仕様の §5.4)に絞ります。`deprecated` と、決まった値でない `status` の概念を除き、`superseded_by` をたどった置き換え先を行に加えます。絞り込みは置き換え先をたどる前に効くので、条件に合わない置き換え先も出ることがあります。`REPLACES` の列には、その行の概念が置き換えた、`deprecated` の概念の ID を出します。
 
 `okf new` は、同じ ID のファイルが既にあるとき、ID が予約ファイル名(`index`、`log`)のとき、ID が規則に合わないときに断ります。`okf set` は、ほかの部分を変えずに値だけを置き換えられないキーと、規則に合わない値を断ります。どちらも断ったときはファイルを変えず、終了コード 2 です。
 
@@ -205,7 +205,7 @@ metrics/revenue  Metric  stable  unverified  stale      no
 go test ./internal/okf -run TestOKFConformance -v
 ```
 
-テストは実装より先に書き、ステップごとに `tests-N` のタグを打ちます。いったん入ったテストは変えません。`*_test.go` と `testdata/` は足すことだけができ、変更、削除、改名はできません。`okfconformance/`、`.docs/okf-v0.3/`、`internal/refimpl/` は一切変えません。`scripts/check-frozen.sh <base-ref>` がこの規則を確かめます。作業ツリーの未コミットの変更も見ます。CI は、プルリクエストごとに、マージ先のブランチを `<base-ref>` にしてこれを流します。
+テストは実装より先に書き、ステップごとに `tests-N` のタグを打ちます。いったん入ったテストは変えません。`*_test.go` と `testdata/` は足すことだけができ、変更、削除、改名はできません。`okfconformance/`、`.docs/okf-v0.3/`、`internal/refimpl/` は一切変えません。`scripts/check-frozen.sh <base-ref>` がこの規則を確かめます。変更を認めたテストは、このスクリプトの `EXCEPTIONS` に、変えた後の中身のハッシュと一緒に書いてあります。作業ツリーの未コミットの変更も見ます。CI は、プルリクエストごとに、マージ先のブランチを `<base-ref>` にしてこれを流します。
 
 ```sh
 scripts/check-frozen.sh origin/main

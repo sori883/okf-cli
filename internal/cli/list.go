@@ -18,6 +18,7 @@ func newListCmd(dir string, g *globals) *cobra.Command {
 		types, tags, statuses []string
 		tiers                 tierList
 		stale, current        bool
+		includeDeprecated     bool
 	)
 
 	cmd := &cobra.Command{
@@ -31,7 +32,10 @@ func newListCmd(dir string, g *globals) *cobra.Command {
 			}
 
 			now := time.Time(g.now)
-			q := okf.Query{Types: types, Tags: tags, Tiers: tiers, Stale: stale, Current: current, Now: now}
+			q := okf.Query{
+				Types: types, Tags: tags, Tiers: tiers, Stale: stale, Current: current, Now: now,
+				HideDeprecated: !includeDeprecated,
+			}
 			for _, s := range statuses {
 				q.Statuses = append(q.Statuses, okf.Status(s))
 			}
@@ -52,6 +56,8 @@ func newListCmd(dir string, g *globals) *cobra.Command {
 	f.Var(&tiers, "tier", "keep concepts in this trust `tier`: unverified, machine-confirmed, or human-reviewed (repeatable)")
 	f.BoolVar(&stale, "stale", false, "keep concepts that are not fresh at --now")
 	f.BoolVar(&current, "current", false, "keep current knowledge and follow superseded_by")
+	f.BoolVar(&includeDeprecated, "include-deprecated", false, "keep deprecated concepts, which are left out unless --status is given")
+	cmd.MarkFlagsMutuallyExclusive("current", "include-deprecated")
 
 	return cmd
 }
