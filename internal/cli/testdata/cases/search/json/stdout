@@ -1,0 +1,30 @@
+{
+  "total": 2,
+  "hidden_deprecated": 1,
+  "not_searched": 1,
+  "concepts": [
+    {
+      "id": "policies/revenue-recognition",
+      "path": "policies/revenue-recognition.md",
+      "type": "Policy",
+      "title": "売上計上の基準",
+      "description": "売上を計上する日の決まり。",
+      "tags": [
+        "finance",
+        "売上"
+      ],
+      "status": "stable",
+      "status_known": true,
+      "superseded_by": "",
+      "tier": "human-reviewed",
+      "freshness": "fresh",
+      "stale_after": {
+        "raw": "2026-12-31",
+        "time": "2026-12-31T00:00:00Z"
+      },
+      "attestable": false,
+      "replaces": [],
+      "match": "検収日に売上計上する。"
+    }
+  ]
+}

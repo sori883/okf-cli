@@ -31,6 +31,8 @@ func (r *reader) concept(m *yaml.Node, fm, body []byte) *Concept {
 		Executor:     r.executor(top.key("executor")),
 		Attester:     r.attester(top.key("attester")),
 		Frontmatter:  string(fm),
+		Body:         string(body),
+		node:         m,
 	}
 	c.Generated, c.Verified = r.trust(top)
 	c.Tier = tier(c.Verified)

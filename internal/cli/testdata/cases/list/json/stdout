@@ -22,22 +22,6 @@
       "replaces": []
     },
     {
-      "id": "metrics/old-revenue",
-      "path": "metrics/old-revenue.md",
-      "type": "Metric",
-      "title": "Revenue (old)",
-      "description": "Superseded definition of revenue.",
-      "tags": [],
-      "status": "deprecated",
-      "status_known": true,
-      "superseded_by": "/metrics/revenue.md",
-      "tier": "unverified",
-      "freshness": "fresh",
-      "stale_after": null,
-      "attestable": false,
-      "replaces": []
-    },
-    {
       "id": "metrics/revenue",
       "path": "metrics/revenue.md",
       "type": "Metric",

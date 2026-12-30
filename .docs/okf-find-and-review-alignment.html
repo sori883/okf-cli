@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>認識合わせ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@700&family=M+PLUS+Rounded+1c:wght@400;500;700&display=swap">
+<style>
+  :root {
+    --background: #faf8f2; --foreground: #39384e; --foreground-secondary: #6d697c;
+    --surface: #fffdf8; --border: #d8d1d9; --accent: #b34350; --coral: #ef827f;
+    --lavender: #e6e0f0; --pink: #f8dfe3; --mint: #e0ece6; --blue: #e1edf2;
+  }
+  * { box-sizing: border-box; }
+  html { color-scheme: light; }
+  body {
+    margin: 0; background: var(--background); color: var(--foreground);
+    font-family: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", sans-serif;
+    line-height: 1.8; -webkit-font-smoothing: antialiased;
+  }
+  ::selection { background: #f6b4ae; color: #39384e; }
+  a { color: var(--accent); text-underline-offset: 3px; }
+  a:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+  main { max-width: 800px; margin: 0 auto; padding: 36px clamp(22px, 5vw, 80px) 80px; }
+
+  .page-title {
+    font-family: "Fredoka", "M PLUS Rounded 1c", sans-serif; font-weight: 700;
+    font-size: clamp(36px, 6vw, 64px); letter-spacing: -0.015em; line-height: 1.2; margin: 16px 0 8px;
+  }
+  .coral-dot { color: var(--coral); }
+  .meta { color: var(--foreground-secondary); font-size: 13px; margin: 0 0 40px; }
+
+  h2 {
+    font-size: clamp(20px, 3vw, 26px); line-height: 1.4; margin: 56px 0 16px;
+    padding-bottom: 8px; border-bottom: 1px solid var(--border);
+  }
+  h3 { font-size: 18px; margin: 32px 0 8px; }
+  p, ul, ol { margin: 0 0 16px; }
+  li { margin-bottom: 4px; }
+  strong { color: var(--accent); }
+
+  .lead { font-size: 20px; font-weight: 700; line-height: 1.6; margin: 0 0 24px; }
+  .lead em { font-style: normal; color: var(--accent); }
+
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin: 0 0 24px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 20px 22px; }
+  .card .label { display: block; font-size: 13px; color: var(--foreground-secondary); margin-bottom: 4px; }
+  .card strong { display: block; color: var(--foreground); font-size: 18px; line-height: 1.5; }
+  .card.hot { background: var(--pink); border-color: transparent; }
+
+  .note { background: var(--lavender); border-radius: 16px; padding: 16px 20px; margin: 0 0 24px; }
+  .note.tip { background: var(--mint); }
+  .note.info { background: var(--blue); }
+  .note > :last-child { margin-bottom: 0; }
+
+  .table-wrap { overflow-x: auto; margin: 0 0 24px; }
+  table { border-collapse: collapse; width: 100%; font-size: 15px; }
+  th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { background: var(--lavender); font-weight: 700; }
+  th:first-child { border-top-left-radius: 12px; }
+  th:last-child { border-top-right-radius: 12px; }
+
+  code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.9em; background: var(--lavender); border-radius: 6px; padding: 1px 6px; }
+  pre { background: var(--foreground); color: var(--background); border-radius: 16px; padding: 18px 20px; overflow-x: auto; line-height: 1.6; margin: 0 0 24px; }
+  pre code { background: none; padding: 0; color: inherit; }
+
+  .pill { display: inline-block; font-size: 12px; font-weight: 700; background: var(--pink); color: var(--accent); border-radius: 999px; padding: 2px 10px; vertical-align: middle; }
+
+  figure { margin: 0 0 24px; }
+  figure img { max-width: 100%; height: auto; border-radius: 16px; border: 1px solid var(--border); }
+  figcaption { color: var(--foreground-secondary); font-size: 13px; margin-top: 6px; }
+
+  code { white-space: nowrap; }
+  pre code { white-space: pre; }
+  .q { margin: 0 0 16px; }
+  .q p { margin: 6px 0 0; }
+</style>
+</head>
+<body>
+<main>
+<h1 class="page-title">認識合わせ<span class="coral-dot">.</span></h1>
+<p class="meta">2026-12-29</p>
+
+<p class="lead">10 個とも決まり、<em>3 つの機能とも</em>実装し、v0.1.4 で公開しました。</p>
+
+<h2>ここまでの前提</h2>
+<ul>
+  <li><code>okf review</code>、<code>--filter</code> と <code>--fresh</code>、<code>okf search</code> の順に作る。</li>
+  <li>検索の順位は BM25 で決める。計算は自作する。</li>
+  <li>日本語対応は必須。2 文字ずつ区切り、表記は <code>golang.org/x/text</code> でそろえる。足すライブラリはこれだけ。</li>
+  <li>索引のファイルは作らず、毎回すべての文書を読んで計算する。</li>
+  <li>既存のコマンドの動きと出力は変えない。ただし <code>okf list</code> は、廃止済みを既定で除くように変える（Q9）。</li>
+</ul>
+
+<h2>1. 見直す <span class="pill">okf review</span></h2>
+<p>見直しが要る文書を、急ぐ順に理由付きで出します。</p>
+<pre><code>$ okf review --within 30d
+ID  REASON                        STALE_AFTER
+a   expired, never verified       2026-12-01
+b   expires soon, never verified  2027-01-15
+e   changed since verification    -</code></pre>
+<p>理由は 5 つで、この順に並べます。1 つの文書に理由が複数あれば、全部出します。</p>
+<ol>
+  <li>期限切れ</li>
+  <li>期限の値を日付として読めない</li>
+  <li>期限間近（日数を指定したときだけ）</li>
+  <li>検証したあとに書き換えられた</li>
+  <li>一度も検証していない</li>
+</ol>
+
+<div class="card q"><span class="label">Q1. 期限間近を指定するフラグの名前</span><strong>決定: <code>--within 30d</code></strong><p><code>review</code> に付くフラグなので、短い名前で通じる。単位は日だけにする。</p></div>
+<div class="card q"><span class="label">Q2. どの文書を対象にするか</span><strong>決定: 廃止済みだけを除き、下書きは含める</strong><p>下書きも、期限が切れれば見直しが要るため。下書きを除く手もある。</p></div>
+<div class="card q"><span class="label">Q3. 自動の確認だけの文書を、未検証とみなすか</span><strong>決定: みなさない</strong><p>okf は「自動で確認済み」と「人が確認済み」を分けている。<code>review</code> では、どちらかの確認があれば検証済みとする。人の確認まで求めると、出る件数が増える。</p></div>
+<div class="card q"><span class="label">Q4. 見直す文書があるときの終了コード</span><strong>決定: 0（成功）</strong><p>合否の判定ではなく、一覧を出すコマンドと考える。1 にすると CI で止められるが、未検証の文書が 1 つあるだけでも失敗になる。</p></div>
+
+<h2>2. 絞る <span class="pill">--filter</span> <span class="pill">--fresh</span></h2>
+<p><code>--filter</code> は、自分で足した frontmatter のキーで絞ります。<code>--fresh</code> は、期限切れと、期限を日付として読めない文書を除きます。期限を書いていない文書は残ります。</p>
+<pre><code>okf list --filter owner=alice --filter owner=bob --filter project=acme</code></pre>
+<p>この例は「<code>owner</code> が alice か bob で、<code>project</code> が acme」という意味です。書かれた文字と完全に一致したものだけが当たり、値がリストなら、どれか 1 つと一致すれば当たります。</p>
+
+<div class="card q"><span class="label">Q5. type、tags、status を --filter に渡したとき</span><strong>決定: 断らず、専用のフラグと同じ意味で扱う</strong><p><code>--filter status=stable</code> は <code>--status stable</code> と同じ結果にする。<code>status</code> を書いていない文書も当たる。<code>type</code> と <code>tags</code> も同じ。</p></div>
+<div class="card q"><span class="label">Q6. okf review でも絞れるようにするか</span><strong>決定: <code>--type</code>、<code>--tag</code>、<code>--filter</code> を付ける</strong><p>未検証の文書は数が多くなりやすく、「自分の担当だけ」のように絞りたくなるため。<code>--filter</code> は、2 番目の機能を作るときに付ける。</p></div>
+
+<h2>3. 探す <span class="pill">okf search</span></h2>
+<pre><code>$ okf search "売上 計上" --fresh
+1  metrics/revenue  売上計上の基準
+   stable, fresh, human-reviewed
+   …検収日に売上計上する…
+2  memos/2026-10  経理の会議
+   stable, fresh, unverified
+   …来月から計上日を変える…
+2 of 2 matches</code></pre>
+<p>出力はイメージです。文書の状態を添えるので、使ってよい内容かがその場で分かります。題名、説明、タグに当たったものは、本文より重く見ます。</p>
+
+<div class="card q"><span class="label">Q7. 語を複数渡したとき</span><strong>決定: どれか 1 つでも含めば出す（OR）</strong><p>多く含む文書ほど上に来やすい。全部を含む文書だけ（AND）にすると、余計なものは減るが、漏れが増える。</p></div>
+<div class="card q"><span class="label">Q8. 何件まで出すか</span><strong>決定: 上位 10 件。<code>--limit</code> で変えられる</strong><p>全部で何件当たったかも出す。省いたことが分からないと、エージェントが「これで全部」と誤解するため。</p></div>
+<div class="card hot q"><span class="label">Q9. 廃止済みの文書を出すか</span><strong>決定: 既定で除く。出したいときは <code>--include-deprecated</code></strong><p><code>okf search</code> と <code>okf list</code> の両方をこうする。<code>--status deprecated</code> と書いたときも出す。<code>search</code> では、除いた件数を標準エラーに出す。<code>--current</code> は、置き換え先もたどるフラグとして今のまま残す。</p></div>
+<div class="card q"><span class="label">Q10. okf が文書として扱えないファイル</span><strong>決定: 検索はせず、件数を標準エラーに出す</strong><p>frontmatter がない、または壊れているファイルは、今の <code>okf list</code> にも出ず、知らせもない。検索で同じにすると、「見つからない」のか「探していない」のか区別できないため。</p></div>
+
+<h2>okf list の変更 <span class="pill">Q9 の続き</span></h2>
+<p>変更禁止にしているテストのうち 4 件（<code>list/text</code>、<code>list/json</code>、<code>list/type</code>、<code>list/tier</code>）だけを、例外として直すと決めました。元の期待値は、<code>--include-deprecated</code> の新しいテストとして残します。</p>
+<ul>
+  <li>除くのは廃止済みだけ。<code>status</code> が決まった値でない文書は、書き間違いに気づけるように残す。</li>
+  <li><code>--current</code> と <code>--include-deprecated</code> は、一緒には使えない。</li>
+  <li>list の出力が変わるので、v0.1.4 として出す。</li>
+</ul>
+
+<h2>今回は作らないもの</h2>
+<ul>
+  <li><code>&gt;</code> や <code>!=</code> のような条件式と、<code>generated.by</code> のような入れ子のキーでの絞り込み</li>
+  <li>言い換えの検索。「売上」で「収益」は見つからない</li>
+  <li>保存する索引、ベクトル検索、形態素解析</li>
+</ul>
+
+<h2>測ったこと</h2>
+<ul>
+  <li>検索の精度。決定の一覧の 80 行を 1 行 1 文書にして、正解を決めた 40 個の質問で試した。題名などを本文の 3 倍で数えると、37 個で正解が 3 番目までに出た。5 倍や 8 倍でもこの数は変わらなかったので、3 倍にする。質問は作った側が書いたもので、実際の使われ方では試していない。</li>
+  <li>検索の速さ。1,000 件で約 0.08 秒、10,000 件（約 12 MB）で約 0.8 秒。その 4 分の 3 ほどは、<code>okf list</code> でもかかる読み込みの時間。</li>
+</ul>
+
+<h2>決まったあとの進め方</h2>
+<ol>
+  <li>決まったことを、設計と決定の一覧に書く。</li>
+  <li>機能を 1 つずつ、テストを先に書いてから作る。プルリクエストも機能ごとに分ける。</li>
+  <li><code>okf review</code> と <code>okf search</code> ができたら、それぞれ <code>knowledge</code> スキルの手順に入れる。<code>okf list</code> の変更に合わせた手順の直しも、v0.1.4 を出すときに入れる。</li>
+</ol>
+</main>
+</body>
+</html>

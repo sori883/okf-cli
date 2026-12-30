@@ -1,0 +1,9 @@
+list
+--filter
+owner=alice
+--filter
+owner=bob
+--filter
+project=acme
+--now
+2026-09-01T00:00:00Z

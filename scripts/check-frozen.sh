@@ -4,9 +4,26 @@
 # - okfconformance/、.docs/okf-v0.3/、internal/refimpl/ は一切変えない。
 # - それ以外の *_test.go と testdata/ は、追加だけを許す(変更・削除・改名は失敗)。
 # 作業ツリーの未コミットの変更も見る。
+# 例外は EXCEPTIONS だけ。
 set -euo pipefail
 base="${1:?usage: check-frozen.sh <base-ref>}"
 fail=0
+
+# 変更を認めたテスト。「パス 変えた後の blob のハッシュ」で書き、中身がこのとおりのときだけ許す。
+# D74: okf list が deprecated を既定で除くようになり、期待する出力が変わった 4 件。
+EXCEPTIONS=(
+  "internal/cli/testdata/cases/list/json/stdout 2167eb72efc13e151e65c9a2696e163e1981a9f9"
+  "internal/cli/testdata/cases/list/text/stdout d7a625c017b3f87e2552b5d6452bfcdc2a166576"
+  "internal/cli/testdata/cases/list/tier/stdout 740cf0098665e03e68ae45c25fe0447aac123a0d"
+  "internal/cli/testdata/cases/list/type/stdout fe0790c8290bbed4b178665f890cb99ccafddea4"
+)
+excepted() {
+  local e
+  for e in "${EXCEPTIONS[@]}"; do
+    if [ "$e" = "$1 $(git hash-object -- "$1" 2>/dev/null)" ]; then return 0; fi
+  done
+  return 1
+}
 
 locked=$(git diff --name-status "$base" -- okfconformance .docs/okf-v0.3 internal/refimpl)
 if [ -n "$locked" ]; then
@@ -23,9 +40,15 @@ tests=$(printf '%s\n' "$changed" | awk -F'\t' '
       if ($i ~ /_test\.go$/ || $i ~ /(^|\/)testdata\//) { print; next }
     }
   }')
-if [ -n "$tests" ]; then
+refused=""
+while IFS= read -r line; do
+  [ -n "$line" ] || continue
+  if [ "${line%%$'\t'*}" = "M" ] && excepted "${line#*$'\t'}"; then continue; fi
+  refused+="$line"$'\n'
+done <<<"$tests"
+if [ -n "$refused" ]; then
   echo "先に書いたテストが変わっています(追加だけが許されます):" >&2
-  echo "$tests" >&2
+  printf '%s' "$refused" >&2
   fail=1
 fi
 

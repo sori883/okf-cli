@@ -47,6 +47,8 @@ var (
 	ErrReservedName = errors.New("reserved file name")
 	// ErrConceptExists は、作る概念のファイルがすでにあることを表す。
 	ErrConceptExists = errors.New("concept already exists")
+	// ErrNoSearchWords は、問い合わせに検索できる語(決定 D78)がないことを表す。
+	ErrNoSearchWords = errors.New("no words to search for")
 	// ErrNoConcept は、指定した ID の概念がないことを表す。
 	ErrNoConcept = errors.New("no such concept")
 	// ErrNoFrontmatter は、入力に frontmatter のブロックがないことを表す。

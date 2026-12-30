@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Find &amp; Review</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@700&family=M+PLUS+Rounded+1c:wght@400;500;700&display=swap">
+<style>
+  :root {
+    --background: #faf8f2; --foreground: #39384e; --foreground-secondary: #6d697c;
+    --surface: #fffdf8; --border: #d8d1d9; --accent: #b34350; --coral: #ef827f;
+    --lavender: #e6e0f0; --pink: #f8dfe3; --mint: #e0ece6; --blue: #e1edf2;
+  }
+  * { box-sizing: border-box; }
+  html { color-scheme: light; }
+  body {
+    margin: 0; background: var(--background); color: var(--foreground);
+    font-family: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", sans-serif;
+    line-height: 1.8; -webkit-font-smoothing: antialiased;
+  }
+  ::selection { background: #f6b4ae; color: #39384e; }
+  a { color: var(--accent); text-underline-offset: 3px; }
+  a:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+  main { max-width: 800px; margin: 0 auto; padding: 36px clamp(22px, 5vw, 80px) 80px; }
+
+  .page-title {
+    font-family: "Fredoka", "M PLUS Rounded 1c", sans-serif; font-weight: 700;
+    font-size: clamp(36px, 6vw, 64px); letter-spacing: -0.015em; line-height: 1.2; margin: 16px 0 8px;
+  }
+  .coral-dot { color: var(--coral); }
+  .meta { color: var(--foreground-secondary); font-size: 13px; margin: 0 0 40px; }
+
+  h2 {
+    font-size: clamp(20px, 3vw, 26px); line-height: 1.4; margin: 56px 0 16px;
+    padding-bottom: 8px; border-bottom: 1px solid var(--border);
+  }
+  h3 { font-size: 18px; margin: 32px 0 8px; }
+  p, ul, ol { margin: 0 0 16px; }
+  li { margin-bottom: 4px; }
+  strong { color: var(--accent); }
+
+  .lead { font-size: 20px; font-weight: 700; line-height: 1.6; margin: 0 0 24px; }
+  .lead em { font-style: normal; color: var(--accent); }
+
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin: 0 0 24px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 20px 22px; }
+  .card .label { display: block; font-size: 13px; color: var(--foreground-secondary); margin-bottom: 4px; }
+  .card strong { display: block; color: var(--foreground); font-size: 18px; line-height: 1.5; }
+  .card.hot { background: var(--pink); border-color: transparent; }
+
+  .note { background: var(--lavender); border-radius: 16px; padding: 16px 20px; margin: 0 0 24px; }
+  .note.tip { background: var(--mint); }
+  .note.info { background: var(--blue); }
+  .note > :last-child { margin-bottom: 0; }
+
+  .table-wrap { overflow-x: auto; margin: 0 0 24px; }
+  table { border-collapse: collapse; width: 100%; font-size: 15px; }
+  th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { background: var(--lavender); font-weight: 700; }
+  th:first-child { border-top-left-radius: 12px; }
+  th:last-child { border-top-right-radius: 12px; }
+
+  code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 0.9em; background: var(--lavender); border-radius: 6px; padding: 1px 6px; }
+  pre { background: var(--foreground); color: var(--background); border-radius: 16px; padding: 18px 20px; overflow-x: auto; line-height: 1.6; margin: 0 0 24px; }
+  pre code { background: none; padding: 0; color: inherit; }
+
+  .pill { display: inline-block; font-size: 12px; font-weight: 700; background: var(--pink); color: var(--accent); border-radius: 999px; padding: 2px 10px; vertical-align: middle; }
+
+  figure { margin: 0 0 24px; }
+  figure img { max-width: 100%; height: auto; border-radius: 16px; border: 1px solid var(--border); }
+  figcaption { color: var(--foreground-secondary); font-size: 13px; margin-top: 6px; }
+
+  code { white-space: nowrap; }
+  pre code { white-space: pre; }
+  table { min-width: 620px; }
+  th { white-space: nowrap; }
+</style>
+</head>
+<body>
+<main>
+<h1 class="page-title">Find &amp; Review<span class="coral-dot">.</span></h1>
+<p class="meta">2026-12-29</p>
+
+<p class="lead">okf に、<em>コマンドを 2 つとフラグを 2 つ</em>足しました。</p>
+
+<h2>追加する機能</h2>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>追加するもの</th><th>すること</th><th>種類</th><th>作る順</th></tr></thead>
+  <tbody>
+    <tr><td><code>okf review</code></td><td>期限切れや未検証など、見直しが要る文書を理由付きで出す。<code>--within 30d</code> で期限間近のものも含める</td><td>コマンド</td><td>1</td></tr>
+    <tr><td><code>--filter key=value</code></td><td><code>owner</code> など、自分で足した frontmatter のキーで絞る</td><td><code>list</code> と <code>search</code> のフラグ</td><td>2</td></tr>
+    <tr><td><code>--fresh</code></td><td>期限切れと、期限の値を読み取れない文書を除く</td><td><code>list</code> と <code>search</code> のフラグ</td><td>2</td></tr>
+    <tr><td><code>okf search &lt;語&gt;</code></td><td>本文まで検索し、関連の強い順に出す。順位は BM25 で決める</td><td>コマンド</td><td>3</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h3>合わせて変わるもの</h3>
+<ul>
+  <li>プラグインの <code>knowledge</code> スキル。文書を探す手順を Grep から <code>okf search</code> に変え、見直しを頼まれたときに <code>okf review</code> を使う手順を足す。</li>
+  <li>README、設計、決定の一覧、テスト。テストは実装より先に足す。</li>
+</ul>
+<p>既存のコマンドの動きと出力は、<code>okf list</code> の廃止済みの扱いを除いて変えません。廃止済みの文書は、<code>list</code> でも <code>search</code> でも既定で除き、<code>--include-deprecated</code> で出します。増える外部ライブラリは、表記をそろえるための <code>golang.org/x/text</code> だけです。保存する索引のファイルは作りません。</p>
+
+<div class="note">2026-12-29 に実装し、v0.1.4 で公開しました。下の「今の okf」は、足す前の v0.1.2 のことです。正確な動きは <code>.docs/design.md</code> の 3.5、3.13、3.14 にあります。</div>
+
+<h2>今できること、できないこと</h2>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>したいこと</th><th>今の okf</th><th>足すもの</th></tr></thead>
+  <tbody>
+    <tr><td>期限切れを見る</td><td>できる。<code>list --stale</code></td><td>なし</td></tr>
+    <tr><td>未検証を見る</td><td>できる。<code>list --tier unverified</code></td><td>なし</td></tr>
+    <tr><td>もうすぐ切れるものを見る</td><td><code>list --stale --now 2027-01-31</code> のように、先の日付を渡せば見られる</td><td><code>review --within 30d</code></td></tr>
+    <tr><td>「期限切れ、または未検証」をまとめて見る</td><td>できない。違うフラグどうしは AND になる</td><td><code>review</code></td></tr>
+    <tr><td>検証後に書き換えられたものを見分ける</td><td>一覧ではできない。一度も検証していないものと同じ <code>unverified</code> になる</td><td><code>review</code></td></tr>
+    <tr><td>期限切れを除く</td><td>一覧のフラグではできない</td><td><code>--fresh</code></td></tr>
+    <tr><td>独自のキーで絞る</td><td>できない</td><td><code>--filter</code></td></tr>
+    <tr><td>本文を検索する</td><td>できない。Grep で探し、<code>okf show</code> で状態を確かめる</td><td><code>search</code></td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2>1. okf review <span class="pill">最初に作る</span></h2>
+<p>okf が既に読み取っている値だけで作れるので、3 つの中でいちばん軽く済みます。</p>
+<pre><code>$ okf review --within 30d
+ID  REASON                        STALE_AFTER
+a   expired, never verified       2026-12-01
+b   expires soon, never verified  2027-01-15
+e   changed since verification    -</code></pre>
+<p>出力はイメージです。</p>
+<ul>
+  <li>廃止済みの文書は出さない。</li>
+  <li>期限切れ、期限間近、検証後に変更、未検証の順に並べる。未検証は数が多くなりやすいので、急ぐものを先に出す。</li>
+  <li>期限を書いていないことは、理由にしない。仕様が、見直す日が分からなければ期限を書かないよう求めているため。</li>
+</ul>
+
+<h2>2. --filter と --fresh</h2>
+<pre><code>okf list --filter owner=alice --fresh</code></pre>
+<p>先に <code>list</code> に付け、<code>search</code> を作るときに同じものを使います。</p>
+<ul>
+  <li>比べ方は完全一致だけ。値がリストなら、どれか 1 つと一致すれば当たり。</li>
+  <li>同じキーを繰り返すと OR、違うキーどうしは AND。今の <code>list</code> のフラグと同じ。</li>
+  <li><code>status</code> のように専用のフラグがあるキーは、そのフラグと同じ意味で扱う。</li>
+</ul>
+
+<h2>3. okf search</h2>
+<pre><code>okf search "売上 計上" --current --type Metric --filter owner=alice</code></pre>
+<ul>
+  <li>題名、説明、タグに当たったものを、本文に当たったものより重く見る。</li>
+  <li>日本語は 2 文字ずつに区切る。辞書は要らないが、「京都」で「東京都」も当たる。</li>
+  <li>「売上計上」のような長い語は、そのまま続けて出る文書を上にする。1 文字の検索は、その文字が出る回数を数える。</li>
+  <li>全角と半角の英数字、半角カナ、濁点が分かれた文字は、<code>golang.org/x/text</code> でそろえてから比べる。</li>
+  <li>絞り込みは <code>list</code> と同じフラグを使う。</li>
+  <li>期限切れや未検証の文書も、除いたり順位を下げたりしない。状態を結果に添える。期限切れは「再確認が必要」という意味で、誤りとは限らないため。</li>
+  <li>索引のファイルは作らない。okf は今も毎回すべての文書を読むので、その場で計算する。</li>
+  <li>出すのは順位と当たった箇所だけで、スコアは出さない。あとから重みを調整できるようにするため。</li>
+</ul>
+<div class="note info">言い換えには対応できません。「売上」で「収益」は見つからないので、語を変えて探し直す必要は残ります。</div>
+
+<h2>この順にする理由</h2>
+<ol>
+  <li><code>review</code> は今ある値だけで作れて、すぐ役に立つ。</li>
+  <li><code>--filter</code> と <code>--fresh</code> は <code>list</code> だけでも役に立ち、<code>search</code> の部品にもなる。</li>
+  <li><code>search</code> は、日本語の区切り方や順位の付け方など、決めることがいちばん多い。文書が数十件のうちは Grep でも足りる。</li>
+</ol>
+
+<h2>最初は作らないもの</h2>
+<ul>
+  <li><code>&gt;</code> や <code>!=</code>、AND と OR を組み合わせる条件式</li>
+  <li><code>generated.by</code> のような、入れ子のキーでの絞り込み</li>
+  <li>保存する索引、ベクトル検索、全文検索や形態素解析のライブラリ</li>
+</ul>
+</main>
+</body>
+</html>

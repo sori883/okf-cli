@@ -1,0 +1,9 @@
+review
+--within
+30d
+--filter
+owner=bob
+--format
+json
+--now
+2026-09-01T00:00:00Z

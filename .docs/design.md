@@ -110,6 +110,7 @@ type Concept struct {
 	Attestation  Attestation
 	Refs         []Ref  // パスフィールド(§6.2 の列挙の順)、続いて本文のリンク(文書の順)
 	Frontmatter  string // 区切りの行を除いた frontmatter の YAML。書かれたまま
+	Body         string // frontmatter の後ろの本文。書かれたまま
 }
 
 // Freshness は now の時点の鮮度を返す(§5.5)。stale_after だけで決める。
@@ -320,7 +321,7 @@ type Diagnostic struct {
 
 // ---- query.go ----
 
-// Query は okf list の絞り込み。同じフィールドの中は OR、フィールドどうしは AND。
+// Query は okf list、okf review、okf search の絞り込み。同じフィールドの中は OR、フィールドどうしは AND。
 // 空のフィールドは絞り込まない。
 type Query struct {
 	Types    []string
@@ -328,15 +329,64 @@ type Query struct {
 	Statuses []Status
 	Tiers    []TrustTier
 	Stale    bool      // Now の時点で fresh でない概念だけ
+	Fresh    bool      // Now の時点で fresh な概念だけ(決定 D76)
 	Current  bool      // 現在の知識(§5.4)。superseded_by をたどる(決定 D44、D45)
-	Now      time.Time // Stale のときだけ使う
+	Now      time.Time // Stale と Fresh、Review の期限切れに使う
+
+	// HideDeprecated は deprecated の概念を除く。superseded_by はたどらない。
+	// Statuses で status を選んだときと Current のときは効かない(決定 D74)。
+	HideDeprecated bool
 }
+
+// Filter は frontmatter のトップレベルのキーで絞る条件を足す(決定 D75)。
+// type、tags、status は、それぞれ Types、Tags、Statuses に足すのと同じ。
+func (q *Query) Filter(key, value string) { panic("stub") }
 
 // Row は List の 1 行。
 type Row struct {
 	Concept  *Concept
 	Replaces []string // Current のとき、この行に置き換えられた deprecated の概念の ID(昇順)
 }
+
+// ---- review.go ----
+
+// Reason は見直しが要る理由(3.13 の表)。
+type Reason string
+
+const (
+	ReasonExpired         Reason = "expired"
+	ReasonMalformedExpiry Reason = "malformed-expiry"
+	ReasonExpiresSoon     Reason = "expires-soon"
+	ReasonChanged         Reason = "changed-since-verification"
+	ReasonNeverVerified   Reason = "never-verified"
+)
+
+type Review struct {
+	Concept *Concept
+	Reasons []Reason // 3.13 の表の順
+}
+
+// Review は見直しが要る概念を急ぐ順に返す。soon がゼロなら期限間近は理由にしない。
+func (b *Bundle) Review(q Query, soon time.Time) []Review { panic("stub") }
+
+// ---- search.go ----
+
+// Hit は当たった概念 1 つ。
+type Hit struct {
+	Row
+	Match string // 当たった箇所。説明にも本文にも当たっていなければ ""
+}
+
+type SearchResult struct {
+	Hits             []Hit // 点数の高い順。同点は ID の順
+	HiddenDeprecated int   // 当たったが、HideDeprecated で除いた概念の数
+}
+
+// Search は text の語を 1 つでも含む概念を返す。語がなければ ErrNoSearchWords。
+func (b *Bundle) Search(q Query, text string) (*SearchResult, error) { panic("stub") }
+
+// NotSearched は、概念でないので検索していない .md の数。予約ファイルは数えない。
+func (b *Bundle) NotSearched() int { panic("stub") }
 
 // ---- errors.go ----
 
@@ -612,6 +662,7 @@ CLI は終了コード 2 を返すだけなので、番兵で分岐しません�
 | `ErrInvalidID` | `CreateConcept` | ID が規則(決定 D51)に合わない |
 | `ErrReservedName` | `CreateConcept` | ID の最後の要素が `index` か `log` |
 | `ErrConceptExists` | `CreateConcept` | `<id>.md` がすでにある |
+| `ErrNoSearchWords` | `Bundle.Search` | 問い合わせに検索できる語がない |
 | `ErrNoConcept` | `SetConceptField` | `<id>.md` がない、または概念でない |
 | `ErrNoFrontmatter` | `SetField` | 入力に frontmatter のブロックがない |
 | `ErrNotEditable` | `SetField`、`Init` | 値のバイトだけを置き換えられない形(決定 D48、D53) |
@@ -894,13 +945,18 @@ not conformant: 2 violations, 0 warnings
 ### 3.5 `okf list`
 
 ```
-okf list [--type T]... [--tag T]... [--status S]... [--tier T]... [--stale] [--current]
+okf list [--type T]... [--tag T]... [--status S]... [--tier T]... [--stale | --fresh]
+         [--filter KEY=VALUE]... [--current | --include-deprecated]
          [--root DIR] [--now T] [--format text|json]
 ```
 
 概念を 1 行に 1 つ出します。絞り込みのフラグは繰り返せます。同じフラグの中は OR、フラグどうしは AND です。`--tier` の値は `unverified`、`machine-confirmed`、`human-reviewed` のどれかで、ほかは終了コード 2 です。`--status` は `Status` の文字列と完全一致で比べます(欠落は `stable`)。`--stale` は `--now` の時点で fresh でない概念(stale と malformed)だけを残します。
 
-`--current` は現在の知識(§5.4)に絞ります。
+`--fresh` は `--stale` の逆で、fresh な概念だけを残します。`stale_after` のない概念は fresh です。2 つは一緒に使えません。`--filter KEY=VALUE` は frontmatter のトップレベルのキーで絞ります(決定 D75)。
+
+`deprecated` の概念は既定で除きます(決定 D74)。`--include-deprecated` か `--status` を渡すと除きません。置き換え先はたどりません。語彙外の `status` の概念は残します。
+
+`--current` は現在の知識(§5.4)に絞ります。`--include-deprecated` と一緒には使えません(終了コード 2)。
 
 1. ほかのフラグに合う概念のうち、`status` が現在のもの(`draft`、`stable`、欠落)を残す。
 2. ほかのフラグに合う `deprecated` の概念について、`superseded_by` をたどって置き換え先を探す(決定 D45)。見つかった置き換え先は、ほかのフラグに合わなくても行に加える。
@@ -909,6 +965,14 @@ okf list [--type T]... [--tag T]... [--status S]... [--tier T]... [--stale] [--c
 text の列は `ID`、`TYPE`、`STATUS`、`TIER`、`FRESHNESS`、`ATTESTABLE` です。`--current` のときだけ、最後に `REPLACES` の列が付きます(`, ` でつなぐ。なければ `-`)。`STATUS` は生の値です。`FRESHNESS` は `fresh`、`stale`、`malformed`、`ATTESTABLE` は `yes`、`no` です。概念がなければ見出しの行だけを出します。
 
 例のバンドルの `okf list`:
+
+```
+ID                    TYPE                  STATUS  TIER               FRESHNESS  ATTESTABLE
+computations/revenue  Attested Computation  stable  machine-confirmed  stale      yes
+metrics/revenue       Metric                stable  human-reviewed     fresh      no
+```
+
+`okf list --include-deprecated`:
 
 ```
 ID                    TYPE                  STATUS      TIER               FRESHNESS  ATTESTABLE
@@ -949,22 +1013,6 @@ json は `{"concepts": [...]}` です。行のオブジェクトは `id`、`path
         "time": "2026-08-31T00:00:00Z"
       },
       "attestable": true,
-      "replaces": []
-    },
-    {
-      "id": "metrics/old-revenue",
-      "path": "metrics/old-revenue.md",
-      "type": "Metric",
-      "title": "Revenue (old)",
-      "description": "Superseded definition of revenue.",
-      "tags": [],
-      "status": "deprecated",
-      "status_known": true,
-      "superseded_by": "/metrics/revenue.md",
-      "tier": "unverified",
-      "freshness": "fresh",
-      "stale_after": null,
-      "attestable": false,
       "replaces": []
     },
     {
@@ -1431,6 +1479,68 @@ okf index [--check] [--root DIR] [--format text|json]
 * [Revenue (old)](old-revenue.md) - Superseded definition of revenue.
 * [Revenue](revenue.md) - Recognized revenue for a fiscal year.
 ```
+
+### 3.13 `okf review`
+
+```
+okf review [--within Nd] [--type T]... [--tag T]... [--filter KEY=VALUE]...
+           [--root DIR] [--now T] [--format text|json]
+```
+
+見直しが要る概念を、理由と一緒に急ぐ順に出します(決定 D77)。`deprecated` の概念は出しません。終了コードは、見直すものがあっても 0 です。
+
+| 順 | 理由(json) | text | 条件 |
+| :-- | :-- | :-- | :-- |
+| 1 | `expired` | expired | `stale_after` が `--now` 以前 |
+| 2 | `malformed-expiry` | malformed expiry | `stale_after` を解釈できない |
+| 3 | `expires-soon` | expires soon | `--within` があり、`stale_after` が `--now` より後で、N 日後以前 |
+| 4 | `changed-since-verification` | changed since verification | ティアが `unverified` で、`at` を解釈できる検証がある |
+| 5 | `never-verified` | never verified | ティアが `unverified` で、`at` を解釈できる検証がない |
+
+1 つの概念に理由が複数あれば、この順に全部出します。行は最初の理由の順に並べ、`expired` と `expires-soon` の中は `stale_after` の早い順、残りは ID の順です。`--within` は `1d` から `36500d` までの日数です。絞り込みのフラグは `okf list` と同じ意味です。
+
+```
+ID                 REASON                        STALE_AFTER
+notes/server       expired                       2026-08-15T00:00:00Z
+notes/broken-date  malformed expiry              malformed "soon"
+notes/keiri        expires soon, never verified  2026-09-15T00:00:00Z
+notes/tax          changed since verification    -
+notes/ideas        never verified                -
+```
+
+json は `{"concepts": [...]}` です。行は `okf list` の行に `reasons`(上の表の json の値のリスト)を足したものです。
+
+### 3.14 `okf search`
+
+```
+okf search <word>... [--limit N] [okf list の絞り込みのフラグ]
+           [--root DIR] [--now T] [--format text|json]
+```
+
+ID、題名、説明、タグ、本文を検索し、BM25 の高い順に出します(決定 D78、D79)。引数は空白でつないで 1 つの問い合わせにします。語を 1 つでも含む概念が当たりです。検索できる語が 1 つもなければ終了コード 2(`ErrNoSearchWords`)です。当たりがなくても終了コードは 0 です。
+
+絞り込みは `okf list` と同じです。`--current` のとき、当たった `deprecated` の概念の代わりに置き換え先を出します。置き換え先の点数は、自分と、置き換えた概念の点数のうち高いほうです。
+
+```
+1  policies/revenue-recognition  売上計上の基準
+   stable, fresh, human-reviewed
+   検収日に売上計上する。
+2  notes/keiri  経理の会議
+   stable, fresh, unverified
+   来月から計上日を変える。
+2 of 2 matches
+```
+
+概念ごとに、順位と ID と題名、状態(`status`、鮮度、ティア)、当たった箇所を出します。置き換えた概念があれば、状態の次に `replaces <id>, <id>` の行を足します。2 行目からは ID の位置に字下げします。当たった箇所は、説明、本文の順に行を見て、違う語を最も多く含む最初の行です。80 文字を超える行は、違う語を最も多く含むところの周りの 80 文字を出し、省いた側に `…` を付けます。説明にも本文にも当たっていなければ、この行はありません。最後の行は「出した件数 of 当たった件数 matches」です。`--limit` は 1 以上で、既定は 10 です。
+
+探していないものは標準エラーに出します(決定 D80)。終了コードは変えません。
+
+```
+okf: not shown: 1 deprecated concept (use --include-deprecated)
+okf: not searched: 1 file without usable frontmatter (see okf check)
+```
+
+json は `{"total", "hidden_deprecated", "not_searched", "concepts"}` です。`total` は `--limit` をかける前の件数です。`concepts` の行は `okf list` の行に `match`(当たった箇所。なければ `""`)を足したものです。点数は出しません。
 
 ## 4. 仕様が決めていない挙動の決定
 
