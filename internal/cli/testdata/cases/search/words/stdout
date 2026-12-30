@@ -1,6 +1,6 @@
 1  policies/revenue-recognition  売上計上の基準
    stable, fresh, human-reviewed
-   検収日に売上計上する。
+   売上を計上する日の決まり。
 2  notes/keiri  経理の会議
    stable, fresh, unverified
    来月から計上日を変える。
